@@ -1,2 +1,10 @@
-// Public API of ra-webmcp. AgentTools lands in week 1, step 4.
-export {};
+export { AgentTools, type AgentToolsProps } from './AgentTools.js';
+export type { AgentResourceConfig, AgentToolsConfig } from './config.js';
+export type { FieldInfo, FieldKind } from './fields.js';
+export {
+  DEFAULT_MAX_BYTES,
+  DEFAULT_MAX_ROWS,
+  DEFAULT_SENSITIVE_FIELDS,
+  type OnToolCall,
+  type ToolCallEvent,
+} from '@ra-webmcp/core';
