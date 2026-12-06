@@ -26,6 +26,8 @@ Changes from upstream:
   worker serves, with an optional fake GraphQL mode. Here `ra-data-fakerest` serves the same
   `data-generator-retail` data in memory (`src/dataProvider/index.ts`). `src/fakeServer`, the
   GraphQL provider and `public/mockServiceWorker.js` were removed.
+- **Agent tools.** `src/layout/Layout.tsx` renders `<AgentTools config={agentConfig} />`, configured
+  in `src/agentConfig.ts`. `vite.config.ts` points `ra-webmcp` at the workspace sources.
 - **Permissions.** `src/authProvider.ts` adds a `canAccess` that denies every action on
   `reviews`, to demonstrate permission gating. The custom menu still links to Reviews; the page
   shows react-admin's Access denied screen.

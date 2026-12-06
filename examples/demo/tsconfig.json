@@ -5,7 +5,7 @@
     // settings it wasn't written for, so it stays easy to diff against upstream.
     "verbatimModuleSyntax": false,
     "noUncheckedIndexedAccess": false,
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"]
   },
   "include": ["src", "vite.config.ts"]
 }

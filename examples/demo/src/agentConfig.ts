@@ -1,0 +1,25 @@
+// ra-webmcp addition: which resources browser agents may use, and how.
+import type { AgentToolsConfig } from 'ra-webmcp';
+
+export const agentConfig: AgentToolsConfig = {
+    resources: {
+        customers: {
+            description:
+                'Customers of the poster shop, with contact details, segments and spending',
+            write: 'fill',
+        },
+        orders: {
+            description:
+                'Orders placed by customers, with status, basket and totals',
+        },
+        invoices: { description: 'Invoices issued for delivered orders' },
+        products: {
+            description: 'Posters for sale, with price, size and stock',
+        },
+        categories: { description: 'Poster categories' },
+        // Listed, but the demo's authProvider denies it: no tools appear.
+        reviews: { description: 'Customer reviews of posters' },
+    },
+    // Logs one line per tool call, with a hash of the input instead of the input.
+    onToolCall: event => console.info('[ra-webmcp]', event),
+};
