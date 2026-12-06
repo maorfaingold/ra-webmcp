@@ -14,6 +14,9 @@ const authProvider: AuthProvider = {
     checkAuth: () =>
         localStorage.getItem('username') ? Promise.resolve() : Promise.reject(),
     getPermissions: () => Promise.resolve(),
+    // ra-webmcp change: deny every action on reviews, to demonstrate that
+    // agent tools are only registered for resources the user may access.
+    canAccess: ({ resource }) => Promise.resolve(resource !== 'reviews'),
     getIdentity: () =>
         Promise.resolve({
             id: 'user',

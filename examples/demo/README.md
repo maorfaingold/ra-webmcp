@@ -26,6 +26,9 @@ Changes from upstream:
   worker serves, with an optional fake GraphQL mode. Here `ra-data-fakerest` serves the same
   `data-generator-retail` data in memory (`src/dataProvider/index.ts`). `src/fakeServer`, the
   GraphQL provider and `public/mockServiceWorker.js` were removed.
+- **Permissions.** `src/authProvider.ts` adds a `canAccess` that denies every action on
+  `reviews`, to demonstrate permission gating. The custom menu still links to Reviews; the page
+  shows react-admin's Access denied screen.
 - **Entry point.** `src/index.tsx` renders the app directly, without waiting for a service worker.
 - **List queries.** `meta.embed` is passed as an array in `OrderList` and `InvoiceList`, which
   `ra-data-fakerest` requires.
