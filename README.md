@@ -18,6 +18,36 @@ data: the agent fills a form, and the human clicks Save.
 | [`packages/core`](packages/core)               | `@ra-webmcp/core` | Framework-agnostic tool registry and safety helpers                                       |
 | [`examples/demo`](examples/demo)               | (private)         | react-admin's e-commerce demo (MIT, Marmelab), wired with ra-webmcp                       |
 
+## Usage
+
+Add `AgentTools` to your layout, inside react-admin's contexts, and list the resources agents may
+use:
+
+```tsx
+import { Layout } from 'react-admin';
+import { AgentTools, type AgentToolsConfig } from 'ra-webmcp';
+
+const agentConfig: AgentToolsConfig = {
+  resources: {
+    customers: { description: 'B2B customers and their billing details' },
+    orders: { description: 'Orders placed by customers' },
+    audit_logs: false, // never exposed (unlisted resources aren't either)
+  },
+  onToolCall: (event) => audit.log(event),
+};
+
+export const AppLayout = ({ children }) => (
+  <Layout>
+    <AgentTools config={agentConfig} />
+    {children}
+  </Layout>
+);
+```
+
+For each listed resource the user may access, it registers `{resource}_search` (filter, sort and
+page records), `{resource}_get` (one record by id) and `{resource}_open` (navigate to a list, show,
+edit or create page). Field types and filters are inferred from a sample of records.
+
 ## Safety defaults
 
 - Tools are registered only for resources the logged-in user may access, and permissions are

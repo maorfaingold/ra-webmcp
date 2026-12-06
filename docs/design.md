@@ -133,6 +133,14 @@ export const App = () => (
 );
 ```
 
+`AgentTools` config (implemented in week 1):
+
+- `resources` is an allowlist. Only listed resources get tools: `true` uses the defaults, an object configures the resource, and `false` documents that a resource is never exposed. A listed resource that isn't declared as a `<Resource>` is ignored.
+- Per resource: `description`, `label` (default: react-admin's translated resource name), `write` (used by page tools from week 2), `fields` (only these fields are returned, filtered and sorted on), `filters` (extra search filter keys, as JSON Schemas), `untrustedContent` (default `true`) and `maxRows`.
+- Global: `maxRows` (25), `maxBytes` (16 KB), `sensitiveFields` (default denylist from core), `onToolCall`, `polyfill` (default `true`) and `exposedTo` (unset).
+- Search filters are inferred from a sample `getList` page: exact matches on scalar fields, plus `_gte` and `_lte` on numbers and dates (the convention of `ra-data-fakerest` and JSON-server-style APIs), plus `q`. Fields that match the sensitive-field denylist can't be returned, filtered or sorted on.
+- Tools re-register when the config's data, the resources, the data provider or the auth provider change. Functions such as `onToolCall` don't count, so an inline config doesn't re-register on every render.
+
 Page tools register inside the list or form context they control:
 
 ```tsx

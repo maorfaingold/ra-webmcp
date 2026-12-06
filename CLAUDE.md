@@ -17,7 +17,9 @@ Week 1 of a 4-week MVP. The plan is in `docs/design.md`, section "MVP scope and 
 
 - `packages/core`: framework-agnostic. Tool registry over `document.modelContext`, polyfill loading, JSON Schema helpers, safety helpers (caps, redaction, hints), `onToolCall` plumbing. No React or react-admin imports here.
 - `packages/react-admin`: the adapter, published as `ra-webmcp`. Exports `AgentTools`, `AgentListTools`, `AgentFormTools`, `useAgentTool`. Depends on `core`; `ra-core` and React are peer dependencies.
-- `examples/demo`: a react-admin e-commerce admin wired with ra-webmcp, used for manual testing and the public demo.
+- `examples/demo`: react-admin's e-commerce demo (MIT, vendored at v5.15.7) wired with ra-webmcp, used for manual testing and the public demo. Its Vite config aliases `ra-webmcp` and `@ra-webmcp/core` to their sources, so `pnpm dev` needs no build.
+
+Workspace packages resolve each other through a `source` export condition (`customConditions` in `tsconfig.base.json`) and Vitest aliases, so typecheck and tests run without building first.
 
 Do not create `packages/refine` yet. It's planned for v0.2.
 
