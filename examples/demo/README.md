@@ -32,6 +32,9 @@ Changes from upstream:
   `reviews`, to demonstrate permission gating. The custom menu still links to Reviews; the page
   shows react-admin's Access denied screen.
 - **Entry point.** `src/index.tsx` renders the app directly, without waiting for a service worker.
+  It also creates the hash router itself, with `useTransitions={false}`. ra-core 5.15 disables
+  transitions through a react-router 6 flag that react-router 7 ignores, and as a transition the
+  redirect to `/login` never committed: a signed-out visit to `/` stayed blank.
 - **List queries.** `meta.embed` is passed as an array in `OrderList` and `InvoiceList`, which
   `ra-data-fakerest` requires.
 - **Monorepo leftovers.** MUI colors are imported from `@mui/material/colors`, and a
