@@ -7,8 +7,14 @@
   "sideEffects": false,
   "exports": {
     ".": {
+      "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./testing": {
+      "source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
     }
   },
   "main": "./dist/index.js",
@@ -20,5 +26,12 @@
     "build": "tsup",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@w3c/webmcp-polyfill": "^0.2.1",
+    "webmcp-types": "^0.2.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
   }
 }
