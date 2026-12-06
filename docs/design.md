@@ -1,0 +1,241 @@
+# ra-webmcp: agent-ready react-admin
+
+Design doc, last updated 5 Dec 2026. The live, editable version is the Claude Doc this file was exported from.
+
+## Summary
+
+ra-webmcp is an open-source adapter that makes any react-admin app agent-ready. It reads the app's resources, list views and forms, and registers matching WebMCP tools in the browser. A user's browser agent can then search, filter, open, fill and edit records through the app's own data and permission layers.
+
+- **Who it's for:** teams that built internal tools, back offices and B2B apps with react-admin.
+- **Developer effort:** one component in the app's layout, plus optional per-resource settings.
+- **Gap check (5 Dec 2026):** no WebMCP integration for react-admin or Refine found on npm, in GitHub issues or on the web. The npm names `ra-webmcp`, `react-admin-webmcp` and `refine-webmcp` are free.
+- **First version:** 4 weeks to a public demo on react-admin's e-commerce demo app, with reads, list control and form filling. Saving stays with the human by default.
+
+## Why react-admin first
+
+React-admin is the actively maintained target: `ra-core` shipped 7 releases since June 2026 (latest 5.15.7, 13 Nov 2026). `@refinedev/core` hasn't published since 5.0.12 on 2 Apr 2026. Refine becomes the second adapter on a shared core.
+
+- **It's the open gap.** These are logged-in apps. Edge proxies (Cloudflare) and crawl-and-generate tools (Optimizely WebMCP Studio) can't see behind a login.
+- **There's structure to generate from.** Resources declare list, create, edit and show views. The data provider has a fixed contract (`getList`, `getOne`, `create`, `update`, `delete` and four more). `authProvider.canAccess({ action, resource, record })` answers permissions per action.
+- **Undo is built in.** The edit controller defaults to `mutationMode = 'undoable'`, so saved edits can be reverted for a few seconds.
+- **It's desktop-first.** WebKit formally opposed WebMCP in June 2026, and almost every iPhone browser runs on WebKit. Admin panels are mostly used on desktop, so this matters less here.
+- **Vendors are moving, frameworks aren't.** Telerik ships WebMCP for Kendo UI components, and MUI ships `@mui/x-agent-tools`. Neither admin framework has an integration yet.
+- **There's a natural partner.** Marmelab sells react-admin Enterprise Edition, a possible home for a paid module.
+
+## How it works
+
+Every agent call passes through the app's own permission check.
+
+```
+                 +------------------------------------------+
+                 | Browser agent                            |
+                 | Lists the tools on the page, calls one   |
+                 +--------------------+---------------------+
+                                      |
+                 +--------------------v---------------------+
+                 | WebMCP registry                          |
+                 | document.modelContext in the page        |
+                 +----------+--------------------+----------+
+                            |                    |
++---------------------------|--------------------|------------------------+
+| react-admin app with ra-webmcp                 |                        |
+|                           |                    |                        |
+|  +------------------------v--+   +-------------v-------------------+    |
+|  | Resource tools            |   | Page tools                      |    |
+|  | AgentTools, in the layout |   | AgentListTools, AgentFormTools  |    |
+|  | search, get, open         |   | filter, sort, select, fill form |    |
+|  +------------+--------------+   +---------------+-----------------+    |
+|               |                                  |                      |
+|  +------------v----------------------------------v-----------------+    |
+|  | Permission check                                                |    |
+|  | authProvider.canAccess before a tool registers and every call   |    |
+|  +------------+----------------------------------+-----------------+    |
+|               |                                  |                      |
+|  +------------v--------------+   +---------------v-----------------+    |
+|  | dataProvider              |   | Visible page                    |    |
+|  | getList, getOne, create,  |   | Filters and form fields change  |    |
+|  | update, delete            |   | on screen; the user clicks Save |    |
+|  | Edits run in undoable mode|   |                                 |    |
+|  +------------+--------------+   +---------------------------------+    |
++---------------|---------------------------------------------------------+
+                |
+  +-------------v-------------+
+  | Your API                  |
+  +---------------------------+
+```
+
+Resource tools read and save data through the app's `dataProvider`. Page tools only change what's on screen, and the user still clicks Save. Both pass the same permission check.
+
+## Generated tools
+
+Tools come in two layers. Resource tools exist whenever the user may access a resource. Page tools exist only while a list or form is on screen, so the agent's options match what the user sees.
+
+| Tool | When it exists | What it does | Built from | Risk hint |
+| --- | --- | --- | --- | --- |
+| `{resource}_search` | Resource has a list view | Query records by filter, sort and page; returns compact rows and a total | `dataProvider.getList`, fields inferred from records | Read-only |
+| `{resource}_get` | Resource has a show or edit view | Fetch one record by id | `dataProvider.getOne` | Read-only |
+| `{resource}_open` | Always | Navigate to a list, show, edit or create page | `useCreatePath` + router | Read-only |
+| `list_filter` | A list is on screen | Apply the list's own filter inputs to the visible list | `ListContext.setFilters`, `FilterContext` | Read-only |
+| `list_sort`, `list_page` | A list is on screen | Sort or paginate the visible list | `setSort`, `setPage`, `setPerPage` | Read-only |
+| `list_select` | A list is on screen | Select rows by id, ready for a bulk action the user runs | `onSelect` | Read-only |
+| `form_fill` | A create or edit form is on screen | Fill the form's registered inputs; the user reviews and clicks Save | Form inputs registered via `useInput` (source, required, choices) | Changes the screen, not data |
+| `form_submit` | Opt-in per resource | Save the visible form | `SaveContext.save` | Create: consequential; edit: undoable |
+| `{resource}_delete` | Opt-in per resource | Delete records | `useDelete`, undoable mode | Consequential |
+| Custom | Wherever the developer registers it | Any app action (send reminder, approve refund) | `useAgentTool` | Set by the developer |
+
+One naming question stays open: per-resource tools (`orders_search`) or one generic tool with a `resource` argument. The evals in week 3 decide it.
+
+## Safety model
+
+The agent can never do more than the logged-in user, and by default it can't write data at all.
+
+1. **Permissions first.** Each tool checks `authProvider.canAccess` before it registers and again before it runs. Tools for resources the user can't access never appear.
+2. **Reads by default.** `form_submit`, deletes and custom write tools are off until a developer enables them per resource.
+3. **The human saves.** The default write path is `form_fill`: the agent fills the form, and the user clicks Save.
+4. **Undo window.** Agent-triggered edits run in undoable mode, so react-admin's standard undo notification appears.
+5. **Risk hints.** Read tools carry `readOnlyHint`. Creates and deletes carry `consequentialHint`, so the browser can ask the user to confirm. Tools that return user-written text (notes, comments) carry `untrustedContentHint` against prompt injection.
+6. **Data minimization.** Search returns only list-visible or configured fields, at most 25 rows and a capped payload. Password, token and card fields are never returned.
+7. **Same origin only.** No cross-origin exposure unless configured.
+8. **Audit hook.** An `onToolCall` callback receives user, tool, input hash and result, for the app's own logging.
+
+## Developer API
+
+Setup is one component in the layout, plus one line per list or form that should get page tools. The layout already sits inside react-admin's data, auth, router and resource contexts.
+
+```tsx
+import { Admin, Resource, Layout } from 'react-admin';
+import { AgentTools } from 'ra-webmcp';
+
+const agentConfig = {
+  resources: {
+    customers: { description: 'B2B customers and their billing details', write: 'fill' },
+    orders: { description: 'Orders placed by customers', write: 'submit' },
+    invoices: { description: 'Invoices issued for orders' }, // read-only
+    audit_logs: false, // never exposed
+  },
+  maxRows: 25,
+  onToolCall: (event) => audit.log(event),
+};
+
+const AppLayout = ({ children }) => (
+  <Layout>
+    <AgentTools config={agentConfig} />
+    {children}
+  </Layout>
+);
+
+export const App = () => (
+  <Admin layout={AppLayout} dataProvider={dataProvider} authProvider={authProvider}>
+    <Resource name="customers" list={CustomerList} edit={CustomerEdit} />
+    <Resource name="orders" list={OrderList} edit={OrderEdit} />
+    <Resource name="invoices" list={InvoiceList} />
+  </Admin>
+);
+```
+
+Page tools register inside the list or form context they control:
+
+```tsx
+import { List, DataTable, Edit, SimpleForm, TextInput } from 'react-admin';
+import { AgentListTools, AgentFormTools } from 'ra-webmcp';
+
+const OrderList = () => (
+  <List filters={orderFilters}>
+    <AgentListTools />
+    <DataTable>{/* columns */}</DataTable>
+  </List>
+);
+
+const CustomerEdit = () => (
+  <Edit>
+    <SimpleForm>
+      <AgentFormTools />
+      <TextInput source="name" required />
+      <TextInput source="vat_number" />
+    </SimpleForm>
+  </Edit>
+);
+```
+
+Custom actions use a hook with the same safety options:
+
+```tsx
+useAgentTool({
+  name: 'invoice_send_reminder',
+  description: 'Email a payment reminder for an overdue invoice',
+  input: z.object({ invoiceId: z.string() }),
+  consequential: true,
+  access: { action: 'remind', resource: 'invoices' },
+  execute: ({ invoiceId }) => dataProvider.sendReminder(invoiceId),
+});
+```
+
+Tool registration uses `document.modelContext` where the browser has it, and the `@w3c/webmcp-polyfill` elsewhere. Types come from `webmcp-types`.
+
+## MVP scope and demo
+
+The first version takes 4 weeks and ends with a hosted demo: an agent reading, filtering and filling forms in react-admin's e-commerce demo app, with every save left to the human.
+
+| Week | Deliverable |
+| --- | --- |
+| 1 | Core: tool registry on `document.modelContext` with polyfill fallback; resource tools (`search`, `get`, `open`); field inference from records |
+| 2 | Page tools: list filter, sort, page and select; `form_fill` from registered inputs and their validators |
+| 3 | Safety: `canAccess` gating, risk hints, row and payload caps, sensitive-field masking, `onToolCall`; test suite with `webmcp-evals` |
+| 4 | Demo and launch: hosted demo, 90-second video, README, posts to the WebMCP community and react-admin's Discord |
+
+Out of scope for the first version: the Refine adapter, deep data-grid tools, bulk actions, cross-origin exposure and anything paid.
+
+Demo script, run in Chrome with the WebMCP flag:
+
+1. "Show pending orders over $500 from returning customers." The visible order list filters itself.
+2. "Open the biggest one." The app navigates to that order.
+3. "Create a customer from this email signature." The create form fills; the user checks it and clicks Save.
+4. "Delete all test customers." No delete tool is registered, so the agent says it can't.
+
+## Roadmap and business
+
+The library stays free and MIT-licensed; money comes from services first and a paid add-on later.
+
+| Phase | Timing | Scope |
+| --- | --- | --- |
+| v0.1 | Week 4 | The MVP above |
+| v0.2 | 1–2 months after | Refine adapter on the shared core; column-level tools for react-admin's `DataTable` and MUI X Data Grid; bulk actions with confirmation |
+| v1.0 | When WebMCP leaves Chrome's origin trial | Stable API, docs site, spec-change tracking |
+
+Ways to earn from it:
+
+- **Services (fastest):** make companies' react-admin apps agent-ready: tool design, evals, safety review. The library is the portfolio.
+- **Paid add-on:** a hosted record of agent actions and approvals, for teams with compliance needs.
+- **Partnership:** offer marmelab an Enterprise Edition module or joint launch.
+
+## Risks and open questions
+
+The biggest risk is marmelab building this natively; the answer is to talk to them early and aim to be the version they adopt.
+
+| Risk | Likelihood | Mitigation |
+| --- | --- | --- |
+| Marmelab builds it into react-admin | Medium | Contact them in week 1; design as an upstreamable package |
+| WebMCP spec changes (the API already moved from `navigator` to `document` in May 2026) | High | Thin layer over `webmcp-types`; track the draft; polyfill fallback |
+| Slow WebMCP adoption; WebKit opposed | Medium | Desktop focus; the same tools also serve in-page agents through the polyfill |
+| Prompt injection through record data | Medium | `untrustedContentHint`, payload caps, no writes by default |
+| Too many tools for large apps (20+ resources) | Medium | Page tools only while on screen; resource allowlist; generic tools if evals favor them |
+
+Open questions:
+
+- Per-resource tools or generic tools: which do agents choose correctly more often?
+- How many tools can a browser agent handle on one page before accuracy drops?
+- Where do field meanings come from beyond inference: resource `options`, TypeScript types or a schema file?
+- Does react-admin's newer `DataTable` expose enough to generate column-level filter tools?
+
+## Sources
+
+- [react-admin on GitHub](https://github.com/marmelab/react-admin) and [ra-core on npm](https://www.npmjs.com/package/ra-core): release history, `DataProvider`, `AuthProvider.canAccess`, `ResourceDefinition` and the edit controller's undoable default, read from the 5.15.7 package source
+- [@refinedev/core on npm](https://www.npmjs.com/package/@refinedev/core): last release 5.0.12, 2 Apr 2026
+- [react-admin demos](https://marmelab.com/react-admin/Demos.html): the e-commerce demo app
+- [Chrome: secure WebMCP tools](https://developer.chrome.com/docs/ai/webmcp/secure-tools): `readOnlyHint`, `untrustedContentHint`, `consequentialHint`
+- [Chrome: WebMCP evals](https://developer.chrome.com/docs/ai/webmcp/evals)
+- [WebKit standards position on WebMCP](https://github.com/WebKit/standards-positions/issues/670) and [Elementor on WebMCP and iPhone browsers](https://elementor.com/blog/webmcp-agent-ready/)
+- [Telerik KendoReact WebMCP tools](https://www.telerik.com/kendo-react-ui/components/ai-tools/web-mcp)
+- [MUI X repository](https://github.com/mui/mui-x): `@mui/x-agent-tools`
+- [@w3c/webmcp-polyfill](https://www.npmjs.com/package/@w3c/webmcp-polyfill), [webmcp-types](https://www.npmjs.com/package/webmcp-types) and [webmcp-evals](https://www.npmjs.com/package/webmcp-evals) on npm
+- [Bright Data: WebMCP API change](https://brightdata.com/blog/ai/webmcp-and-what-it-means-for-ai-agents): move from `navigator.modelContext` to `document.modelContext`

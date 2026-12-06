@@ -1,0 +1,101 @@
+# ra-webmcp
+
+Open-source adapter that makes react-admin apps agent-ready. It reads an app's resources, lists and forms and registers matching WebMCP tools in the browser, so a user's browser agent can search, filter, open and fill records through the app's own data and permission layers.
+
+The full design is in `docs/design.md`. Read the relevant section before any architectural change.
+
+## Status
+
+Week 1 of a 4-week MVP. The plan is in `docs/design.md`, section "MVP scope and demo".
+
+- Week 1: core registry, resource tools (`search`, `get`, `open`), field inference
+- Week 2: page tools (`list_filter`, `list_sort`, `list_page`, `list_select`, `form_fill`)
+- Week 3: safety hardening, evals with `webmcp-evals`
+- Week 4: hosted demo, video, README, launch
+
+## Repo layout (pnpm workspace)
+
+- `packages/core`: framework-agnostic. Tool registry over `document.modelContext`, polyfill loading, JSON Schema helpers, safety helpers (caps, redaction, hints), `onToolCall` plumbing. No React or react-admin imports here.
+- `packages/react-admin`: the adapter, published as `ra-webmcp`. Exports `AgentTools`, `AgentListTools`, `AgentFormTools`, `useAgentTool`. Depends on `core`; `ra-core` and React are peer dependencies.
+- `examples/demo`: a react-admin e-commerce admin wired with ra-webmcp, used for manual testing and the public demo.
+
+Do not create `packages/refine` yet. It's planned for v0.2.
+
+## Stack
+
+- TypeScript (strict), ESM only
+- React 18 or 19, react-admin `^5.15` (peer dependency; current 5.15.7)
+- Node 22 or newer, pnpm workspaces
+- Vite for the demo; tsup for package builds
+- Vitest, Testing Library and jsdom for tests; Playwright for end-to-end tests later
+- `webmcp-types` for WebMCP types; `@w3c/webmcp-polyfill` as the fallback when the browser has no WebMCP
+
+## Commands
+
+Fill these in once the scripts exist:
+
+- Install: `pnpm install`
+- Build all packages: `pnpm build`
+- Test: `pnpm test`
+- Typecheck: `pnpm typecheck`
+- Lint: `pnpm lint`
+- Run the demo: `pnpm dev`
+
+## WebMCP API (current draft)
+
+Verify against `webmcp-types` before changing anything here. If the types and this file disagree, trust the types and update this file in the same change.
+
+- The entry point is `document.modelContext`, not `navigator.modelContext` (the API moved in May 2026). Feature-detect it, and load the polyfill only when it's missing.
+- `await document.modelContext.registerTool(tool, { signal })` returns a Promise. There is no unregister method: a tool is removed by aborting the `AbortController` whose `signal` was passed. Use one controller per React effect and abort it in the cleanup.
+- A tool is `{ name, title?, description, inputSchema?, outputSchema?, annotations?, execute }`.
+  - `name`: 1 to 128 characters, ASCII letters, digits, `_`, `-` or `.`
+  - `inputSchema` and `outputSchema`: JSON Schema objects
+  - `annotations`: `{ readOnlyHint?, untrustedContentHint?, consequentialHint? }`
+  - `execute(input, { signal })`: returns the result; respect `signal` for cancellation
+- Never pass `exposedTo` (cross-origin exposure) unless the developer's config explicitly asks for it.
+- `modelContext` dispatches `toolchange`, `toolactivated` and `toolcancel` events.
+
+## react-admin facts we rely on (ra-core 5.15.7)
+
+- Resources: `useResourceDefinitions()` returns `{ name, hasList, hasEdit, hasShow, hasCreate, options, recordRepresentation }` per resource.
+- Data: `useDataProvider()` with `getList`, `getOne`, `getMany`, `getManyReference`, `create`, `update`, `updateMany`, `delete`, `deleteMany`. Tools always go through the app's data provider and never call the API directly.
+- Permissions: `authProvider.canAccess({ action, resource, record })`, through `useCanAccess` and `useCanAccessCallback`. When an auth provider has no `canAccess`, mirror react-admin's own behavior (check the `useCanAccess` source).
+- Lists: `useListContext()` gives `data`, `total`, `filterValues`, `setFilters`, `setSort`, `setPage`, `setPerPage`, `onSelect`. The list's filter inputs come from `FilterContext`.
+- Forms: react-hook-form under the hood. Inputs register through `useInput({ source, validate, isRequired })`. Saving goes through `SaveContext` (`save`).
+- Navigation: `useCreatePath` with the router's navigate, or `useRedirect`.
+- The edit controller's default `mutationMode` is `'undoable'`.
+- Field inference: ra-core exports `inferTypeFromValues` and `getValuesFromRecords`.
+
+## Safety rules (non-negotiable)
+
+1. A tool can never do more than the logged-in user. Check `canAccess` before registering a tool and again inside `execute`.
+2. Read-only by default. `form_submit`, deletes and custom write tools need an explicit opt-in per resource in the config.
+3. The default write path is `form_fill`: the agent fills the form, and the human clicks Save.
+4. Annotations: `readOnlyHint` on reads; `consequentialHint` on creates, deletes and anything irreversible; `untrustedContentHint` on tools that return user-written text.
+5. Output caps: at most 25 rows by default (`maxRows`) and a capped serialized size (default 16 KB, configurable). Never return fields that match the sensitive-field denylist (password, token, secret, api key, card, CVV, IBAN and similar; configurable).
+6. No `exposedTo` by default. No network calls from tools except through the data provider.
+7. Every `execute` reports to `onToolCall({ tool, resource, inputHash, ok, durationMs })`. Never log raw inputs by default.
+8. Tools unregister when their component unmounts. No tool may outlive the page or route that registered it.
+
+## Conventions
+
+- Tool names: `{resource}_{verb}` for resource tools (`orders_search`), `list_*` and `form_*` for page tools. Sanitize resource names to `[a-z0-9_]`.
+- Descriptions are written for an LLM: what the tool does, when to use it, what it returns. Include the resource's label and the description from the config.
+- Results are compact JSON. List results include `total` and `hasMore`.
+- Tests live next to the code as `*.test.ts` or `*.test.tsx`. Every tool gets tests for registration gating, input schema, the happy path, permission denial and output caps.
+- A public API change also updates `docs/design.md` ("Developer API") and the README.
+- Small, focused commits with conventional commit messages (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
+
+## Working agreements
+
+- Re-read the relevant section of `docs/design.md` before starting a task.
+- Run typecheck and tests before calling a task done.
+- Ask before adding a runtime dependency to `packages/core` or `packages/react-admin`.
+- Don't copy code from other WebMCP projects (for example `@webmcp-agents`) without checking the license and noting the source.
+- The demo may reuse code from react-admin's MIT-licensed examples; keep their license notice.
+
+## Testing in a real browser
+
+- Use Chrome with WebMCP turned on: open `chrome://flags`, search for "WebMCP" and enable it. The flag is enough for `localhost`.
+- The hosted demo will need an origin trial token, because Chrome's WebMCP origin trial runs from Chrome 149.
+- Chrome DevTools can show and debug the tools a page registers.
