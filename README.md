@@ -18,6 +18,16 @@ data: the agent fills a form, and the human clicks Save.
 | [`packages/core`](packages/core)               | `@ra-webmcp/core` | Framework-agnostic tool registry and safety helpers                                       |
 | [`examples/demo`](examples/demo)               | (private)         | react-admin's e-commerce demo (MIT, Marmelab), wired with ra-webmcp                       |
 
+## Safety defaults
+
+- Tools are registered only for resources the logged-in user may access, and permissions are
+  checked again on every call.
+- Read-only by default: saving, deleting and custom write tools need an explicit opt-in.
+- Results are capped (25 rows, 16 KB by default), and fields such as passwords, tokens, API keys
+  and card numbers are never returned.
+- Tool input is validated against its schema before it runs.
+- An `onToolCall` hook receives one event per call with a hash of the input, never the input.
+
 ## Development
 
 Requires Node 22+ and pnpm.

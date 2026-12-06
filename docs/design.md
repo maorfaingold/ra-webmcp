@@ -172,6 +172,33 @@ useAgentTool({
 
 Tool registration uses `document.modelContext` where the browser has it, and the `@w3c/webmcp-polyfill` elsewhere. Types come from `webmcp-types`.
 
+The framework-agnostic layer is published as `@ra-webmcp/core`, for the Refine adapter later and for developers who register tools by hand:
+
+```ts
+import { getModelContext, registerTool, toolAnnotations, listResult, ToolError } from '@ra-webmcp/core';
+
+const context = await getModelContext(); // native, or the polyfill loaded on demand
+if (!context) return; // no WebMCP here (server rendering, insecure context)
+
+const unregister = registerTool(
+  context,
+  {
+    name: 'orders_search',
+    description: 'Search orders by status. Returns compact rows, total and hasMore.',
+    inputSchema: { type: 'object', properties: { status: { enum: ['ordered', 'delivered'] } } },
+    annotations: toolAnnotations({ kind: 'read', untrustedContent: true }),
+    execute: async ({ status }) => {
+      const { data, total } = await dataProvider.getList('orders', { filter: { status } /* … */ });
+      return listResult(data, { total }); // 25 rows, 16 KB, sensitive fields removed
+    },
+  },
+  { checkAccess: () => canAccess('list', 'orders'), onToolCall: audit.log, resource: 'orders' },
+);
+unregister(); // aborts the registration's AbortController
+```
+
+`registerTool` validates input against `inputSchema`, re-runs `checkAccess` on every call, returns a thrown `ToolError` to the agent as `{ error: { code, message } }`, and reports `{ tool, resource, inputHash, ok, errorCode, durationMs }` to `onToolCall`, never the raw input. `@ra-webmcp/core/testing` exports `createFakeModelContext()` for unit tests.
+
 ## MVP scope and demo
 
 The first version takes 4 weeks and ends with a hosted demo: an agent reading, filtering and filling forms in react-admin's e-commerce demo app, with every save left to the human.

@@ -58,10 +58,15 @@ Verify against `webmcp-types` before changing anything here. If the types and th
 - A tool is `{ name, title?, description, inputSchema?, outputSchema?, annotations?, execute }`.
   - `name`: 1 to 128 characters, ASCII letters, digits, `_`, `-` or `.`
   - `inputSchema` and `outputSchema`: JSON Schema objects
-  - `annotations`: `{ readOnlyHint?, untrustedContentHint?, consequentialHint? }`
+  - `annotations`: `{ readOnlyHint?, untrustedContentHint?, consequentialHint?, debugging? }` (`debugging` marks developer-only tools; we don't use it)
   - `execute(input, { signal })`: returns the result; respect `signal` for cancellation
 - Never pass `exposedTo` (cross-origin exposure) unless the developer's config explicitly asks for it.
 - `modelContext` dispatches `toolchange`, `toolactivated` and `toolcancel` events.
+- Registering a name that's already registered, or an invalid name, rejects with `InvalidStateError`. Aborting the signal while registration is still pending also rejects the registration promise.
+- Nothing validates input against `inputSchema`: every `execute` must validate its own input (`registerTool` in core does this).
+- An `execute` that throws makes the call fail with a generic `OperationError`; the agent never sees the message. Expected failures are returned as `{ error: { code, message } }` results instead (`ToolError` in core).
+- WebMCP, native or polyfilled, needs a secure context (HTTPS or localhost). jsdom doesn't implement `isSecureContext`, so tests that use the real polyfill define it.
+- `@w3c/webmcp-polyfill` is Apache-2.0 (a dependency, not copied code). `webmcp-types` is MIT.
 
 ## react-admin facts we rely on (ra-core 5.15.7)
 
