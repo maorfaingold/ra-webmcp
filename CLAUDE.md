@@ -32,14 +32,22 @@ Do not create `packages/refine` yet. It's planned for v0.2.
 
 ## Commands
 
-Fill these in once the scripts exist:
+Run from the repo root:
 
 - Install: `pnpm install`
-- Build all packages: `pnpm build`
-- Test: `pnpm test`
-- Typecheck: `pnpm typecheck`
-- Lint: `pnpm lint`
-- Run the demo: `pnpm dev`
+- Build all packages: `pnpm build` (tsup, `packages/*` only)
+- Test: `pnpm test` (Vitest in every workspace package)
+- Typecheck: `pnpm typecheck` (`tsc` in every workspace package)
+- Lint: `pnpm lint` (ESLint, then `prettier --check`)
+- Format: `pnpm format`
+- Run the demo: `pnpm dev` (Vite on http://localhost:5173)
+- One package only: `pnpm --filter ra-webmcp test`, `pnpm --filter @ra-webmcp/core build`
+
+Toolchain notes:
+
+- TypeScript is pinned to `~6.0`: typescript-eslint doesn't support TypeScript 7 yet.
+- pnpm enforces a minimum release age. Don't add `minimumReleaseAgeExclude` entries; pick an older version instead.
+- `react-router` must stay on `^7` (ra-core 5.15 doesn't accept 8).
 
 ## WebMCP API (current draft)
 
