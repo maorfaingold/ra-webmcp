@@ -10,9 +10,25 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@marmelab/query-string": "^7.1.4",
+    "@mui/icons-material": "^7.3.11",
+    "@mui/material": "^7.3.11",
+    "clsx": "^2.1.1",
+    "data-generator-retail": "~5.15.7",
+    "date-fns": "^3.6.0",
+    "echarts": "^6.1.0",
+    "inflection": "^3.0.2",
+    "ra-data-fakerest": "~5.15.7",
+    "ra-i18n-polyglot": "~5.15.7",
+    "ra-input-rich-text": "~5.15.7",
+    "ra-language-english": "~5.15.7",
+    "ra-language-french": "~5.15.7",
     "ra-webmcp": "workspace:*",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-admin": "~5.15.7",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

@@ -16,7 +16,7 @@ data: the agent fills a form, and the human clicks Save.
 | ---------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | [`packages/react-admin`](packages/react-admin) | `ra-webmcp`       | The react-admin adapter: `AgentTools`, `AgentListTools`, `AgentFormTools`, `useAgentTool` |
 | [`packages/core`](packages/core)               | `@ra-webmcp/core` | Framework-agnostic tool registry and safety helpers                                       |
-| [`examples/demo`](examples/demo)               | (private)         | A react-admin admin wired with ra-webmcp                                                  |
+| [`examples/demo`](examples/demo)               | (private)         | react-admin's e-commerce demo (MIT, Marmelab), wired with ra-webmcp                       |
 
 ## Development
 

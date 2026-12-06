@@ -1,0 +1,35 @@
+# ra-webmcp demo: Posters Galore
+
+The e-commerce admin from react-admin's demo, wired with ra-webmcp. It's used for manual
+testing and for the public demo.
+
+Run it from the repo root:
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Then open http://localhost:5173 and sign in with any username and password. All data is
+generated in the browser and resets on every reload.
+
+## Origin and license
+
+This app is derived from react-admin's
+[`examples/demo`](https://github.com/marmelab/react-admin/tree/v5.15.7/examples/demo) at tag
+`v5.15.7`, copyright (c) 2016-present Francois Zaninotto, Marmelab, and distributed under the
+MIT License. The original license is in [LICENSE.md](LICENSE.md).
+
+Changes from upstream:
+
+- **Data layer.** Upstream runs `ra-data-simple-rest` against a fake REST API that an MSW service
+  worker serves, with an optional fake GraphQL mode. Here `ra-data-fakerest` serves the same
+  `data-generator-retail` data in memory (`src/dataProvider/index.ts`). `src/fakeServer`, the
+  GraphQL provider and `public/mockServiceWorker.js` were removed.
+- **Entry point.** `src/index.tsx` renders the app directly, without waiting for a service worker.
+- **List queries.** `meta.embed` is passed as an array in `OrderList` and `InvoiceList`, which
+  `ra-data-fakerest` requires.
+- **Monorepo leftovers.** MUI colors are imported from `@mui/material/colors`, and a
+  `@ts-expect-error` that only applied inside the react-admin monorepo is gone.
+- **Build config.** `vite.config.ts` and `tsconfig.json` are simplified for this workspace.
+  Dependencies come from npm (react-admin `~5.15.7`) instead of the monorepo's sources.

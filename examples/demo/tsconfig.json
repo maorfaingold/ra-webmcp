@@ -1,6 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // The demo is vendored from react-admin's examples/demo. Relax the two
+    // settings it wasn't written for, so it stays easy to diff against upstream.
+    "verbatimModuleSyntax": false,
+    "noUncheckedIndexedAccess": false,
     "types": ["vite/client"]
   },
   "include": ["src", "vite.config.ts"]

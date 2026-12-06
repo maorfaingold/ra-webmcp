@@ -38,6 +38,21 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // The demo is vendored from react-admin's examples/demo (MIT). Lint it with
+    // base rules and React hooks rules only, so it stays close to upstream.
+    files: ['examples/demo/**/*.{ts,tsx}'],
+    ...tseslint.configs.disableTypeChecked,
+    rules: {
+      ...tseslint.configs.disableTypeChecked.rules,
+      '@typescript-eslint/consistent-type-imports': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-empty-object-type': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/prefer-as-const': 'off',
+    },
+  },
+  {
     // core must stay framework-agnostic (see CLAUDE.md).
     files: ['packages/core/**/*.ts'],
     rules: {
