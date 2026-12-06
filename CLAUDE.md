@@ -111,6 +111,8 @@ Verify against `webmcp-types` before changing anything here. If the types and th
 
 ## Testing in a real browser
 
-- Use Chrome with WebMCP turned on: open `chrome://flags`, search for "WebMCP" and enable it. The flag is enough for `localhost`.
+- Use Chrome with WebMCP turned on: set `chrome://flags/#enable-webmcp-testing` to Enabled and relaunch. The flag is enough for `localhost`. Safari has no WebMCP.
 - The hosted demo will need an origin trial token, because Chrome's WebMCP origin trial runs from Chrome 149.
-- Chrome DevTools can show and debug the tools a page registers.
+- To see the tools: DevTools → Application → WebMCP. "Available Tools" lists what the page registered (select one, fill its inputs, then "Run tool"); "Invoked Tools" logs every call.
+- To drive the tools with an agent: the Model Context Tool Inspector extension (needs a Gemini API key) or GoogleChromeLabs/webmcp-extension.
+- If the polyfill loads (Network tab, filter `polyfill`), the flag isn't active and the page is not testing native WebMCP.
