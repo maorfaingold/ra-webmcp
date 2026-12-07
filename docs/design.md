@@ -149,7 +149,7 @@ import { AgentListTools, AgentFormTools } from 'ra-webmcp';
 
 const OrderList = () => (
   <List filters={orderFilters}>
-    <AgentListTools />
+    <AgentListTools filters={orderFilters} />
     <DataTable>{/* columns */}</DataTable>
   </List>
 );
@@ -164,6 +164,14 @@ const CustomerEdit = () => (
   </Edit>
 );
 ```
+
+`AgentListTools` (implemented in week 2):
+
+- It registers `list_filter`, `list_sort`, `list_page` and `list_select` while the list is mounted, after its first load, and only if the user may `list` the resource (checked again on every call). Tool names are fixed, so one list per page gets them.
+- `filters` takes the same elements as `<List filters>`. react-admin only provides them through `FilterContext` inside the list's toolbar, not to the list's children, so they're passed explicitly; without the prop, `FilterContext` is used when available. Filter types come from the inputs' props (`choices`, `reference`), then their component names (`NumberInput`, `DateInput`; a hint only, since production builds may minify names), then fields inferred from the loaded records.
+- The `AgentTools` config applies through a shared store (`AgentTools` sits next to the page, not around it): the resource must be in `config.resources`; its `fields` limit filter keys, sort fields and returned fields; its `filters` add filter keys, for values set outside the filter inputs (the demo's order status tabs); `maxRows`, `maxBytes`, sensitive fields and `onToolCall` apply. Without a mounted `AgentTools`, defaults apply.
+- `list_filter` takes `set`, `remove` and `clear`, keeps other filters, and shows the inputs it sets. `list_sort` always sends an explicit order (react-admin toggles the order when the same field is sorted without one). `list_page` with no arguments reads the visible page. `list_select` only accepts ids on the visible page.
+- Each tool waits until the list shows the change (up to 10 seconds) and returns the visible page with the same caps as search: page, perPage, sort, filter, selected count, total, hasMore and rows.
 
 Custom actions use a hook with the same safety options:
 

@@ -75,7 +75,7 @@ Verify against `webmcp-types` before changing anything here. If the types and th
 - Resources: `useResourceDefinitions()` returns `{ name, hasList, hasEdit, hasShow, hasCreate, options, recordRepresentation }` per resource.
 - Data: `useDataProvider()` with `getList`, `getOne`, `getMany`, `getManyReference`, `create`, `update`, `updateMany`, `delete`, `deleteMany`. Tools always go through the app's data provider and never call the API directly.
 - Permissions: `authProvider.canAccess({ action, resource, record })`, through `useCanAccess` and `useCanAccessCallback`. When an auth provider has no `canAccess`, mirror react-admin's own behavior (check the `useCanAccess` source).
-- Lists: `useListContext()` gives `data`, `total`, `filterValues`, `setFilters`, `setSort`, `setPage`, `setPerPage`, `onSelect`. The list's filter inputs come from `FilterContext`.
+- Lists: `useListContext()` gives `data`, `total`, `filterValues`, `setFilters`, `setSort`, `setPage`, `setPerPage`, `onSelect`. The list's filter inputs come from `FilterContext`, which `<List>` only provides inside its toolbar (`ListToolbar`), not to its children. `setFilters(filters, displayed, debounce)` drops empty values; `setSort` toggles the order when the field is already sorted and no order is given; `setPerPage` resets to page 1.
 - Forms: react-hook-form under the hood. Inputs register through `useInput({ source, validate, isRequired })`. Saving goes through `SaveContext` (`save`).
 - Navigation: `useCreatePath` with the router's navigate, or `useRedirect`.
 - The edit controller's default `mutationMode` is `'undoable'`.

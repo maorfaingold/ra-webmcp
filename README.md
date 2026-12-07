@@ -48,6 +48,26 @@ For each listed resource the user may access, it registers `{resource}_search` (
 page records), `{resource}_get` (one record by id) and `{resource}_open` (navigate to a list, show,
 edit or create page). Field types and filters are inferred from a sample of records.
 
+To let agents drive a list on screen, put `AgentListTools` inside it and pass the list's filter
+inputs:
+
+```tsx
+import { List } from 'react-admin';
+import { AgentListTools } from 'ra-webmcp';
+
+export const OrderList = () => (
+  <List filters={orderFilters}>
+    <AgentListTools filters={orderFilters} />
+    {/* DataTable, … */}
+  </List>
+);
+```
+
+While the list is mounted, it registers `list_filter` (apply the list's own filters), `list_sort`,
+`list_page` and `list_select` (select rows for a bulk action the user runs). The user sees each
+change, and each tool returns the visible page. The `AgentTools` config applies: the resource must
+be listed, and its `fields`, `filters`, `maxRows` and `onToolCall` are used.
+
 ## Safety defaults
 
 - Tools are registered only for resources the logged-in user may access, and permissions are
