@@ -68,6 +68,28 @@ While the list is mounted, it registers `list_filter` (apply the list's own filt
 change, and each tool returns the visible page. The `AgentTools` config applies: the resource must
 be listed, and its `fields`, `filters`, `maxRows` and `onToolCall` are used.
 
+To let agents fill a form, set `write: 'fill'` on the resource and put `AgentFormTools` in the
+form:
+
+```tsx
+import { Edit, SimpleForm, TextInput } from 'react-admin';
+import { AgentFormTools } from 'ra-webmcp';
+
+export const CustomerEdit = () => (
+  <Edit>
+    <SimpleForm>
+      <AgentFormTools />
+      <TextInput source="name" required />
+    </SimpleForm>
+  </Edit>
+);
+```
+
+It registers `form_fill`, which fills the form's inputs on screen and returns validation errors and
+required inputs still empty. It never saves: the user reviews the form and clicks Save. Password
+and other sensitive inputs can't be filled. Page tools only register while an `AgentTools` is
+mounted.
+
 ## Safety defaults
 
 - Tools are registered only for resources the logged-in user may access, and permissions are
