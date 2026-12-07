@@ -121,8 +121,15 @@ useAgentTool<{ invoiceId: string }>({
 - Read-only by default: saving, deleting and custom write tools need an explicit opt-in.
 - Results are capped (25 rows, 16 KB by default), and fields such as passwords, tokens, API keys
   and card numbers are never returned.
-- Tool input is validated against its schema before it runs. A schema keyword the validator can't check is refused when the tool registers, never skipped.
+- Tool input is validated against its schema before it runs. A schema keyword the validator can't
+  check is refused when the tool registers, never skipped.
+- Record data reaches tool descriptions only in safe shapes (identifier field names, one-word
+  examples, short choice lists), and results that carry record text are marked as untrusted content.
+- Navigation tools refuse to throw away a form's unsaved changes.
 - An `onToolCall` hook receives one event per call with a hash of the input, never the input.
+
+Known limits (autosaving forms, `kind` declared by the developer, redaction by key name) are listed in
+[the design doc](docs/design.md#safety-model).
 
 ## Development
 

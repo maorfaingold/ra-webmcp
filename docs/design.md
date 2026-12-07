@@ -96,7 +96,16 @@ The agent can never do more than the logged-in user, and by default it can't wri
 5. **Risk hints.** Read tools carry `readOnlyHint`. Creates and deletes carry `consequentialHint`, so the browser can ask the user to confirm. Tools that return user-written text (notes, comments) carry `untrustedContentHint` against prompt injection.
 6. **Data minimization.** Search returns only list-visible or configured fields, at most 25 rows and a capped payload. Password, token and card fields are never returned. Names match by word (`confirm_password`, `apiKey`), and long stems such as password, secret and token also match inside one-word names (`userpassword`, `accesstoken`). Personal data such as tax ids or birth dates isn't on the default list: apps add it through `sensitiveFields`.
 7. **Same origin only.** No cross-origin exposure unless configured.
-8. **Audit hook.** An `onToolCall` callback receives user, tool, input hash and result, for the app's own logging.
+8. **Audit hook.** An `onToolCall` callback receives `{ tool, resource, inputHash, ok, errorCode, durationMs }` for every call, for the app's own logging. It never receives the raw input or the result. The app adds the user from its own auth state.
+
+Known limits, which the app's developer has to keep in mind:
+
+- **Autosaving forms.** A form that saves on change (react-admin Enterprise's `<AutoSave>`, or a custom saver built on `useWatch`) turns `form_fill` into a save. Don't give such a resource `write: 'fill'`.
+- **`kind` is trusted.** A custom write tool declared as `kind: 'read'` skips the `actions` opt-in and gets `readOnlyHint`, so the browser won't ask before running it. Declare what the tool really does.
+- **No `canAccess`, no checks.** Without `authProvider.canAccess`, every check allows, as react-admin itself does. The resource allowlist and `actions` are then the only gates.
+- **Redaction works on key names.** Secrets stored as values, in key/value pairs (`[{ name: 'api_token', value }]`) or in free text (a note that contains a password) are returned. Add the containing field to `sensitiveFields` or leave it out of `fields`.
+- **Server-side search.** Search's `q` goes to the data provider, which may match sensitive columns the agent can't see and so reveal that a record matches.
+- **Only forms with `AgentFormTools` are protected from navigation.** `{resource}_open` refuses to discard unsaved changes only in forms that render `AgentFormTools`; other forms rely on react-admin's `warnWhenUnsavedChanges`.
 
 ## Developer API
 
