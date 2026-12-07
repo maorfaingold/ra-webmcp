@@ -1,3 +1,4 @@
+export { AgentFormTools } from './AgentFormTools.js';
 export { AgentListTools, type AgentListToolsProps } from './AgentListTools.js';
 export { AgentTools, type AgentToolsProps } from './AgentTools.js';
 export type { AgentResourceConfig, AgentToolsConfig } from './config.js';
