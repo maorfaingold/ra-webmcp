@@ -68,6 +68,31 @@ function findInput(root: Element | null, name: string): HTMLElement | null {
   );
 }
 
+/**
+ * Whether the user can see the input: not under `display: none` (how
+ * react-admin hides an inactive tab), `visibility: hidden` or a `hidden`
+ * element. Uses the browser's `checkVisibility` when it has one. An input that
+ * can't be found, or a `type="hidden"` input standing in for a custom one,
+ * counts as visible: this flags what's known to be off screen, nothing more.
+ */
+export function isInputVisible(root: Element | null, name: string): boolean {
+  const element = findInput(root, name);
+  if (!element || element.getAttribute('type') === 'hidden') return true;
+  const withCheck = element as HTMLElement & {
+    checkVisibility?: (options?: { visibilityProperty?: boolean }) => boolean;
+  };
+  if (typeof withCheck.checkVisibility === 'function') {
+    return withCheck.checkVisibility({ visibilityProperty: true });
+  }
+  const view = element.ownerDocument.defaultView;
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (node.hasAttribute('hidden')) return false;
+    const style = view?.getComputedStyle(node);
+    if (style?.display === 'none' || style?.visibility === 'hidden') return false;
+  }
+  return true;
+}
+
 function isReadOnly(element: HTMLElement | null): boolean {
   if (!element) return false;
   const input = element as HTMLInputElement;

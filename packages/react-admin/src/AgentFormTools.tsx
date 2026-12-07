@@ -11,7 +11,7 @@ import { useFormContext, type FieldValues, type UseFormReturn } from 'react-hook
 
 import { resolveMaxBytes, resolveResources, resolveSensitiveMatcher } from './config.js';
 import { getAgentConfig, useAgentConfigVersion } from './configStore.js';
-import { discoverFormFields } from './formFields.js';
+import { discoverFormFields, isInputVisible } from './formFields.js';
 import { prepareFormTools, type FormToolDeps } from './formTools.js';
 import { canAccessWith, reportProblem, resourceLabel } from './shared.js';
 
@@ -74,13 +74,14 @@ export const AgentFormTools = (): ReactElement => {
       return !configured || configured.has(name) || configured.has(parts[0] ?? name);
     };
     const names = (control as unknown as ControlNames)._names;
+    const formRoot = () => anchor.current?.closest('form') ?? anchor.current?.parentElement ?? null;
     const fields = discoverFormFields(
       {
         mounted: names.mount,
         disabled: names.disabled,
         arrays: names.array,
         getValue: (name): unknown => methods.getValues(name),
-        root: anchor.current?.closest('form') ?? anchor.current?.parentElement ?? null,
+        root: formRoot(),
       },
       isAllowed,
     );
@@ -99,6 +100,7 @@ export const AgentFormTools = (): ReactElement => {
       getRecord: () => latest.current.record,
       canAccess,
       translate: (message, options) => latest.current.translate(message, options),
+      isVisible: (name) => isInputVisible(formRoot(), name),
     };
 
     const register = async () => {

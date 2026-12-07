@@ -11,7 +11,7 @@ import {
   type RaRecord,
   type ResourceDefinitions,
 } from 'ra-core';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import {
   useFormContext,
   useFormState,
@@ -152,6 +152,7 @@ function setup(
     rule?: AccessRule;
     record?: RaRecord | null;
     withTools?: boolean;
+    extraInputs?: ReactNode;
   } = {},
 ) {
   const data = createFakeDataProvider({ customers: [customer], orders: [] });
@@ -179,6 +180,7 @@ function setup(
             <ArrayValueInput source="groups" />
             <TextInput source="password" label="Password" type="password" />
             <TextInput source="notes" label="Notes" disabled />
+            {options.extraInputs}
           </Form>
         </RecordContextProvider>
       </ResourceContextProvider>
@@ -350,6 +352,31 @@ describe('AgentFormTools: filling the form', () => {
       true,
     );
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('lists filled inputs the user cannot see, such as those on another tab', async () => {
+    setup({
+      extraInputs: (
+        // How react-admin's FormTab hides an inactive tab.
+        <div style={{ display: 'none' }} aria-hidden="true">
+          <TextInput source="company" label="Company" />
+        </div>
+      ),
+    });
+    await formFillRegistered();
+    expect(modelContext.tools.get('form_fill')?.description).toContain('notVisible');
+    const result = (await modelContext.call('form_fill', {
+      values: { first_name: 'Grace', company: 'Navy' },
+    })) as Record<string, unknown>;
+    expect(result).toMatchObject({ filled: ['first_name', 'company'], notVisible: ['company'] });
+    expect(form?.getValues('company')).toBe('Navy');
+  });
+
+  it('leaves notVisible out when every filled input is visible', async () => {
+    setup();
+    await formFillRegistered();
+    const result = await modelContext.call('form_fill', { values: { first_name: 'Grace' } });
+    expect(result).not.toHaveProperty('notVisible');
   });
 
   it('reports validation errors and required inputs left empty', async () => {

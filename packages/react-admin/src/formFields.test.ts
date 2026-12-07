@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { discoverFormFields } from './formFields.js';
+import { discoverFormFields, isInputVisible } from './formFields.js';
 
 function formWithRadios(name: string, values: string[]): HTMLFormElement {
   const form = document.createElement('form');
@@ -40,5 +40,45 @@ describe('discoverFormFields radio choices', () => {
     expect(discover(formWithRadios('segment', values), 'segment')).toEqual([
       { name: 'segment', required: false, kind: 'string' },
     ]);
+  });
+});
+
+describe('isInputVisible', () => {
+  function form(html: string): HTMLFormElement {
+    const element = document.createElement('form');
+    element.innerHTML = html;
+    document.body.append(element);
+    return element;
+  }
+
+  it('sees an input on screen', () => {
+    expect(isInputVisible(form('<input name="a">'), 'a')).toBe(true);
+  });
+
+  it('does not see an input under display: none, as on an inactive tab', () => {
+    expect(isInputVisible(form('<div style="display: none"><input name="a"></div>'), 'a')).toBe(
+      false,
+    );
+  });
+
+  it('does not see an input under a hidden element or visibility: hidden', () => {
+    expect(isInputVisible(form('<section hidden><input name="a"></section>'), 'a')).toBe(false);
+    expect(
+      isInputVisible(form('<div style="visibility: hidden"><input name="a"></div>'), 'a'),
+    ).toBe(false);
+  });
+
+  it('counts an input it cannot find as visible, rather than guessing', () => {
+    expect(isInputVisible(form(''), 'missing')).toBe(true);
+    expect(isInputVisible(null, 'a')).toBe(true);
+  });
+
+  it('uses the browser’s checkVisibility when it has one', () => {
+    const root = form('<input name="a">');
+    const input = root.querySelector('input') as HTMLInputElement & {
+      checkVisibility?: (options?: object) => boolean;
+    };
+    input.checkVisibility = () => false;
+    expect(isInputVisible(root, 'a')).toBe(false);
   });
 });

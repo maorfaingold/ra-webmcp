@@ -33,6 +33,8 @@ export interface FormToolDeps {
   getRecord: () => RaRecord | undefined;
   canAccess: CanAccess;
   translate: (message: string, options?: Record<string, unknown>) => string;
+  /** Whether the user can see the input (not on an inactive tab or in a collapsed section). */
+  isVisible: (name: string) => boolean;
 }
 
 export interface FormToolOptions {
@@ -49,8 +51,9 @@ const NOT_SAVED = 'Nothing was saved: the user reviews the form and clicks Save.
 
 /**
  * `form_fill`: fills inputs of the form on screen. It never saves; the user
- * reviews the form and clicks Save. Returns the fields filled, validation
- * errors for them, required fields still empty, and the form's values.
+ * reviews the form and clicks Save. Returns the fields filled, those the user
+ * can't see, validation errors for them, required fields still empty, and the
+ * form's values.
  */
 export function prepareFormTools(options: FormToolOptions, deps: FormToolDeps): PreparedTool[] {
   return [fillTool(options, deps)];
@@ -84,7 +87,8 @@ function fillTool(options: FormToolOptions, deps: FormToolDeps): PreparedTool {
       `It never saves: the user reviews the form and clicks Save, so tell them to. ` +
       `Inputs not given keep their values. Call it with empty values to read the form. ` +
       (fieldList ? `Inputs: ${fieldList}. ` : 'This form has no inputs the agent may fill. ') +
-      `Returns the inputs filled, validation errors for them, required inputs still empty, and the form's values.` +
+      `Returns the inputs filled, validation errors for them, required inputs still empty, and the form's values. ` +
+      `notVisible lists filled inputs the user can't see (another tab, a collapsed section): tell the user to check them before saving.` +
       untrustedNote(resource.untrustedContent),
     inputSchema: {
       type: 'object',
@@ -119,8 +123,10 @@ function fillTool(options: FormToolOptions, deps: FormToolDeps): PreparedTool {
         .filter((field) => field.required && isEmptyValue(values[field.name]))
         .map((field) => field.name);
 
+      const notVisible = names.filter((name) => !deps.isVisible(name));
       const head: JsonObject = {
         filled: names,
+        ...(notVisible.length > 0 ? { notVisible } : {}),
         ...(Object.keys(errors).length > 0 ? { errors } : {}),
         missingRequired,
         saved: false,
