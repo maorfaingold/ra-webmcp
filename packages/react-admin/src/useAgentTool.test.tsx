@@ -210,6 +210,40 @@ describe('useAgentTool: annotations and schema', () => {
     });
   });
 
+  it('defaults untrustedContent to the resource setting, which defaults to true', async () => {
+    const statsTool: AgentToolOptions = {
+      name: 'orders_stats',
+      description: 'Order statistics',
+      kind: 'read',
+      access: { action: 'list', resource: 'orders' },
+      execute: () => null,
+    };
+    const { rerenderTool } = setup(statsTool);
+    await registered('orders_stats');
+    expect(modelContext.tools.get('orders_stats')?.annotations).toEqual({
+      readOnlyHint: true,
+      untrustedContentHint: true,
+    });
+
+    rerenderTool(statsTool, { resources: { orders: { untrustedContent: false } } });
+    await waitFor(() =>
+      expect(modelContext.tools.get('orders_stats')?.annotations).toEqual({ readOnlyHint: true }),
+    );
+  });
+
+  it('lets the tool turn the untrusted-content hint off', async () => {
+    setup({
+      name: 'orders_stats',
+      description: 'Order statistics',
+      kind: 'read',
+      untrustedContent: false,
+      access: { action: 'list', resource: 'orders' },
+      execute: () => null,
+    });
+    await registered('orders_stats');
+    expect(modelContext.tools.get('orders_stats')?.annotations).toEqual({ readOnlyHint: true });
+  });
+
   it('marks a consequential write tool', async () => {
     setup(reminderTool(() => null));
     await registered('invoices_send_reminder');

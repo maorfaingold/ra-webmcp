@@ -32,7 +32,10 @@ interface AgentToolBase<TInput> {
    * listed in the `AgentTools` config.
    */
   access: { action: string; resource: string; record?: RaRecord };
-  /** The result may contain text written by users (sets `untrustedContentHint`). */
+  /**
+   * The result may contain text written by users (sets `untrustedContentHint`).
+   * Default: the resource's `untrustedContent` setting, which defaults to `true`.
+   */
   untrustedContent?: boolean;
   /** Set to `false` to unregister the tool, for example while data loads. Default `true`. */
   enabled?: boolean;
@@ -118,6 +121,7 @@ export function useAgentTool<TInput = Record<string, unknown>>(
       const record = latest.current.access.record;
       return canAccess({ action, resource, ...(record ? { record } : {}), signal: callSignal });
     };
+    const untrusted = tool.untrustedContent ?? resourceConfig.untrustedContent;
     const sensitiveFields = config.sensitiveFields ?? resolveSensitiveMatcher(config);
     const maxBytes = resolveMaxBytes(config);
 
@@ -139,11 +143,11 @@ export function useAgentTool<TInput = Record<string, unknown>>(
               ? toolAnnotations({
                   kind: 'write',
                   consequential: tool.consequential,
-                  untrustedContent: tool.untrustedContent === true,
+                  untrustedContent: untrusted,
                 })
               : toolAnnotations({
                   kind: tool.kind,
-                  untrustedContent: tool.untrustedContent === true,
+                  untrustedContent: untrusted,
                 }),
           execute: async (input, { signal: callSignal }) => {
             const result = await latest.current.execute(input, { signal: callSignal });
