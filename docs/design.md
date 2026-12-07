@@ -234,7 +234,7 @@ const unregister = registerTool(
 unregister(); // aborts the registration's AbortController
 ```
 
-`registerTool` validates input against `inputSchema`, re-runs `checkAccess` on every call, returns a thrown `ToolError` to the agent as `{ error: { code, message } }`, and reports `{ tool, resource, inputHash, ok, errorCode, durationMs }` to `onToolCall`, never the raw input. `@ra-webmcp/core/testing` exports `createFakeModelContext()` for unit tests.
+`registerTool` validates input against `inputSchema`, re-runs `checkAccess` on every call (a check that throws refuses the call with `unavailable`, as the adapter's own record and page checks do), returns a thrown `ToolError` to the agent as `{ error: { code, message } }`, and reports `{ tool, resource, inputHash, ok, errorCode, durationMs }` to `onToolCall`, never the raw input. `@ra-webmcp/core/testing` exports `createFakeModelContext()` for unit tests.
 
 The validator checks `type`, `enum`, `const`, the object, array, string and number constraints (including `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `uniqueItems`, `propertyNames`, `minProperties` and `maxProperties`), `anyOf`, `oneOf`, `allOf`, `not`, and `$ref` into the schema's own `$defs` or `definitions`. Annotations (`title`, `description`, `format`, `examples`, `default`) are passed through unchecked. Any other keyword (`patternProperties`, `prefixItems`, `if`…), an unresolvable `$ref` or an invalid `pattern` makes `registerTool` throw a `TypeError` at registration (`assertSupportedSchema`), so input is never accepted because the validator skipped a rule.
 

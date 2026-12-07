@@ -156,6 +156,28 @@ describe('registerTool', () => {
       expect(execute).toHaveBeenCalledTimes(1);
     });
 
+    it('refuses with unavailable when the access check fails, and reports it', async () => {
+      const context = createFakeModelContext();
+      const execute = vi.fn(() => ({ ok: true }));
+      const events: ToolCallEvent[] = [];
+      const checkAccess = () => Promise.reject(new Error('network down: secret detail'));
+      await registerTool(context, echoTool({ execute }), {
+        checkAccess,
+        onToolCall: (event) => void events.push(event),
+      }).ready;
+
+      await expect(context.call('orders_get', { id: 1 })).resolves.toEqual({
+        error: {
+          code: 'unavailable',
+          message: "The current user's permissions could not be checked; nothing was done.",
+        },
+      });
+      expect(execute).not.toHaveBeenCalled();
+      await vi.waitFor(() =>
+        expect(events[0]).toMatchObject({ ok: false, errorCode: 'unavailable' }),
+      );
+    });
+
     it('returns a ToolError thrown by execute as an error result', async () => {
       const context = createFakeModelContext();
       await registerTool(

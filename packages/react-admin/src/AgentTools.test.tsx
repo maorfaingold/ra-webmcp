@@ -404,6 +404,26 @@ describe('AgentTools: permission denial at call time', () => {
     });
     expect(location.pathname).toBe('/');
   });
+
+  it('refuses with unavailable when a record or page check fails', async () => {
+    const { setRule, location } = setup();
+    await toolsRegistered(ALL_TOOLS);
+    const unavailable = {
+      error: {
+        code: 'unavailable',
+        message: "The current user's permissions could not be checked; nothing was done.",
+      },
+    };
+    setRule(({ record, action }) => {
+      if (record || action === 'edit') throw new Error('auth server down');
+      return true;
+    });
+    await expect(modelContext.call('orders_get', { id: 1 })).resolves.toEqual(unavailable);
+    await expect(modelContext.call('orders_open', { page: 'edit', id: 1 })).resolves.toEqual(
+      unavailable,
+    );
+    expect(location.pathname).toBe('/');
+  });
 });
 
 describe('AgentTools: output caps and redaction', () => {

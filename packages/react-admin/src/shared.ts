@@ -1,4 +1,4 @@
-import { fieldNameWords } from '@ra-webmcp/core';
+import { fieldNameWords, ToolError } from '@ra-webmcp/core';
 import type { AuthProvider, RaRecord } from 'ra-core';
 
 import type { CanAccess } from './resourceTools.js';
@@ -16,16 +16,28 @@ export function pickFields(
   return picked;
 }
 
-/** `authProvider.canAccess`, or react-admin's behavior when there is none: allow. */
+/**
+ * `authProvider.canAccess`, or react-admin's behavior when there is none: allow.
+ * A check that fails refuses with an `unavailable` `ToolError`, which the
+ * agent can read; the auth provider's message isn't passed on.
+ */
 export function canAccessWith(authProvider: AuthProvider | null | undefined): CanAccess {
   return async ({ action, resource, record, signal }) => {
     if (!authProvider?.canAccess) return true;
-    return authProvider.canAccess({
-      action,
-      resource,
-      ...(record !== undefined ? { record } : {}),
-      ...(authProvider.supportAbortSignal && signal ? { signal } : {}),
-    });
+    try {
+      return await authProvider.canAccess({
+        action,
+        resource,
+        ...(record !== undefined ? { record } : {}),
+        ...(authProvider.supportAbortSignal && signal ? { signal } : {}),
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new ToolError(
+        'unavailable',
+        "The current user's permissions could not be checked; nothing was done.",
+      );
+    }
   };
 }
 

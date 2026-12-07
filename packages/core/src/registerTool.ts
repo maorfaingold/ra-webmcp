@@ -39,7 +39,8 @@ export interface ToolDefinition<TInput = Record<string, unknown>> {
 export interface RegisterToolOptions {
   /**
    * Called before every execution. Return `false` to refuse the call with a
-   * `forbidden` error. Use it to re-check permissions at call time.
+   * `forbidden` error; if it throws, the call is refused with `unavailable`.
+   * Use it to re-check permissions at call time.
    */
   checkAccess?: (context: ToolExecuteContext) => boolean | Promise<boolean>;
   /** Receives one event per call, without the raw input. */
@@ -119,7 +120,7 @@ export function registerTool<TInput = Record<string, unknown>>(
           throw new ToolError('invalid_input', `Invalid input: ${formatIssues(issues)}`);
         }
       }
-      if (options.checkAccess && !(await options.checkAccess({ signal: callSignal }))) {
+      if (options.checkAccess && !(await runAccessCheck(options.checkAccess, callSignal))) {
         throw new ToolError('forbidden', 'The current user is not allowed to do this.');
       }
       callSignal.throwIfAborted();
@@ -158,6 +159,26 @@ export function registerTool<TInput = Record<string, unknown>>(
   ready.catch(() => undefined);
 
   return Object.assign(unregister, { ready });
+}
+
+/**
+ * Runs the access check. A check that fails (an auth provider that can't
+ * reach its server, say) refuses the call with an `unavailable` error the
+ * agent can read, instead of a generic failure; its message isn't passed on.
+ */
+async function runAccessCheck(
+  checkAccess: NonNullable<RegisterToolOptions['checkAccess']>,
+  signal: AbortSignal,
+): Promise<boolean> {
+  try {
+    return await checkAccess({ signal });
+  } catch (error) {
+    if (error instanceof ToolError || signal.aborted) throw error;
+    throw new ToolError(
+      'unavailable',
+      "The current user's permissions could not be checked; nothing was done.",
+    );
+  }
 }
 
 function now(): number {
