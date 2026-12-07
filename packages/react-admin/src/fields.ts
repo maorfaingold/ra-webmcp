@@ -146,7 +146,7 @@ export function isScalarField(field: FieldInfo): boolean {
 }
 
 /** JSON Schema for one filter value of this field. */
-function filterValueSchema(field: FieldInfo): JsonSchema {
+export function filterValueSchema(field: FieldInfo): JsonSchema {
   if (field.kind === 'id' || field.kind === 'reference') return { type: ['string', 'integer'] };
   switch (field.valueType) {
     case 'number':

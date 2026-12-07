@@ -1,4 +1,4 @@
-import { fieldNameWords, getModelContext, registerTool } from '@ra-webmcp/core';
+import { getModelContext, registerTool } from '@ra-webmcp/core';
 import {
   useAuthProvider,
   useCreatePath,
@@ -17,7 +17,9 @@ import {
   resolveSensitiveMatcher,
   type AgentToolsConfig,
 } from './config.js';
-import { prepareResourceTools, type CanAccess, type ResourceToolDeps } from './resourceTools.js';
+import { publishAgentConfig, withdrawAgentConfig } from './configStore.js';
+import { prepareResourceTools, type ResourceToolDeps } from './resourceTools.js';
+import { canAccessWith, reportProblem, resourceLabel } from './shared.js';
 
 export interface AgentToolsProps {
   config: AgentToolsConfig;
@@ -45,7 +47,10 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
   const latest = useRef({ config, navigate, createPath, getResourceLabel, definitions });
   useLayoutEffect(() => {
     latest.current = { config, navigate, createPath, getResourceLabel, definitions };
+    // Shared with page tools; subscribers are only notified when the config's data changes.
+    publishAgentConfig(config);
   });
+  useLayoutEffect(() => withdrawAgentConfig, []);
 
   const key = configKey(config);
   const definitionsKey = useMemo(() => resourceDefinitionsKey(definitions), [definitions]);
@@ -55,18 +60,9 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
     const { signal } = controller;
     const { config: currentConfig } = latest.current;
 
-    const canAccess: CanAccess = async ({ action, resource, record, signal: callSignal }) => {
-      if (!authProvider?.canAccess) return true; // react-admin's behavior without canAccess
-      return authProvider.canAccess({
-        action,
-        resource,
-        ...(record !== undefined ? { record } : {}),
-        ...(authProvider.supportAbortSignal && callSignal ? { signal: callSignal } : {}),
-      });
-    };
     const deps: ResourceToolDeps = {
       dataProvider,
-      canAccess,
+      canAccess: canAccessWith(authProvider),
       navigate: (path) => latest.current.navigate(path),
       createPath: (params) => latest.current.createPath(params),
     };
@@ -155,30 +151,4 @@ function resourceDefinitionsKey(definitions: Record<string, ResourceDefinition>)
     )
     .sort()
     .join(',');
-}
-
-/**
- * react-admin's translated resource label. Without translations for the
- * resource, some i18n providers return the key itself; fall back to a
- * humanized name then ("orderItems" → "Order items").
- */
-function resourceLabel(
-  getResourceLabel: (resource: string, count?: number) => string,
-  resource: string,
-  count: number,
-): string {
-  const label = getResourceLabel(resource, count);
-  if (label && label !== `resources.${resource}.name`) return label;
-  const words = fieldNameWords(resource);
-  if (count === 1 && words.length > 0) {
-    const last = words[words.length - 1] ?? '';
-    if (last.endsWith('s') && !last.endsWith('ss')) words[words.length - 1] = last.slice(0, -1);
-  }
-  const text = words.join(' ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function reportProblem(error: unknown): void {
-  if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
-  else console.error(error);
 }
