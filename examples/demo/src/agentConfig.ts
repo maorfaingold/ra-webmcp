@@ -21,7 +21,11 @@ export const agentConfig: AgentToolsConfig = {
                 },
             },
         },
-        invoices: { description: 'Invoices issued for delivered orders' },
+        invoices: {
+            description: 'Invoices issued for delivered orders',
+            // Custom write tools need their name listed here (see InvoiceReminderTool).
+            actions: ['invoices_send_reminder'],
+        },
         products: {
             description: 'Posters for sale, with price, size and stock',
         },

@@ -18,6 +18,7 @@ import { type Invoice } from '../types';
 import FullNameField from '../visitors/FullNameField';
 import AddressField from '../visitors/AddressField';
 import InvoiceShow from './InvoiceShow';
+import InvoiceReminderTool from './InvoiceReminderTool';
 
 const listFilters = [
     <DateInput source="date_gte" alwaysOn />,
@@ -57,6 +58,8 @@ const InvoiceList = () => (
         title={<InvoicesTitle />}
         queryOptions={{ meta: { embed: ['customer'] } }}
     >
+        {/* ra-webmcp addition: the invoices_send_reminder agent tool */}
+        <InvoiceReminderTool />
         <DataTable
             rowClick="expand"
             expand={<InvoiceShow />}
