@@ -28,7 +28,8 @@ Changes from upstream:
   GraphQL provider and `public/mockServiceWorker.js` were removed.
 - **Agent tools.** `src/layout/Layout.tsx` renders `<AgentTools config={agentConfig} />`, configured
   in `src/agentConfig.ts`. `src/orders/OrderList.tsx` renders `<AgentListTools filters={orderFilters} />`,
-  and the config declares the `status` filter its tabs set. `vite.config.ts` points `ra-webmcp` at
+  and the config declares the `status` filter its tabs set. `src/visitors/VisitorEdit.tsx` and
+  `VisitorCreate.tsx` render `<AgentFormTools />` (customers have `write: 'fill'`). `vite.config.ts` points `ra-webmcp` at
   the workspace sources.
 - **Permissions.** `src/authProvider.ts` adds a `canAccess` that denies every action on
   `reviews`, to demonstrate permission gating. The custom menu still links to Reviews; the page

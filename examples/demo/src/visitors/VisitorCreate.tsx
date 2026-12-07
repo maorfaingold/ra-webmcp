@@ -11,6 +11,7 @@ import {
     useCreateContext,
 } from 'react-admin';
 import { Box, Typography } from '@mui/material';
+import { AgentFormTools } from 'ra-webmcp';
 
 export const validateForm = (
     values: Record<string, any>
@@ -66,6 +67,8 @@ const VisitorCreate = () => (
             }}
             validate={validateForm}
         >
+            {/* ra-webmcp addition: form_fill for this form (the user still clicks Save) */}
+            <AgentFormTools />
             <SectionTitle label="resources.customers.fieldGroups.identity" />
             <Box
                 sx={{

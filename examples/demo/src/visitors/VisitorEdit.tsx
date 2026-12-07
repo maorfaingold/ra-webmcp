@@ -11,6 +11,7 @@ import {
     useEditContext,
 } from 'react-admin';
 import { Grid, Box, Typography } from '@mui/material';
+import { AgentFormTools } from 'ra-webmcp';
 
 import Aside from './Aside';
 import FullNameField from './FullNameField';
@@ -22,6 +23,8 @@ const VisitorEdit = () => {
     return (
         <Edit title={<VisitorTitle />} aside={<Aside />}>
             <SimpleForm validate={validateForm}>
+                {/* ra-webmcp addition: form_fill for this form (the user still clicks Save) */}
+                <AgentFormTools />
                 <div>
                     <Grid
                         container
