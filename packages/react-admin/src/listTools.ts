@@ -109,14 +109,20 @@ function visiblePage(options: ListToolOptions, list: ListView, stillLoading: boo
   if (list.error && !list.data) {
     throw new ToolError('unavailable', `The ${options.label} list failed to load.`);
   }
-  const extras: JsonObject = {
+  const base: JsonObject = {
     page: list.page,
     perPage: list.perPage,
     sort: { field: list.sort.field, order: list.sort.order },
-    filter: toJsonValue(list.filterValues, options.sensitiveFields),
     selected: list.selectedIds.length,
     ...(stillLoading ? { loading: true } : {}),
   };
+  const withFilter: JsonObject = {
+    ...base,
+    filter: toJsonValue(list.filterValues, options.sensitiveFields),
+  };
+  // A long filter value (a pasted search text) must not crowd out the rows or the byte cap.
+  const extras =
+    byteLength(withFilter) <= options.maxBytes / 2 ? withFilter : { ...base, filterOmitted: true };
   const rows = (list.data ?? []).map((record) => pickFields(record, options.resource.fields));
   const result = listResult(rows, {
     offset: (list.page - 1) * list.perPage,
@@ -357,7 +363,7 @@ function selectTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool 
     description:
       `Select rows of ${about(options)} by id, ready for a bulk action that the user runs. ` +
       `Only rows on the visible page can be selected. mode: replace (default) sets the selection, add and remove change it; ` +
-      `replace with an empty ids list clears it. Returns the selected ids.`,
+      `replace with an empty ids list clears it. Returns the number selected and their ids (fewer ids when they don't all fit).`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -405,7 +411,11 @@ function selectTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool 
         signal,
       );
       const selectedIds = deps.getList().selectedIds;
-      return { selected: selectedIds.length, selectedIds: selectedIds.slice(0, MAX_SELECT) };
+      // Fewer ids than `selected` when they don't all fit in maxBytes.
+      const shown = selectedIds.slice(0, MAX_SELECT);
+      const build = (): JsonObject => ({ selected: selectedIds.length, selectedIds: shown });
+      while (shown.length > 0 && byteLength(build()) > options.maxBytes) shown.pop();
+      return build();
     },
   };
   return { tool, checkAccess: listAccess(options, deps) };

@@ -480,6 +480,28 @@ describe('AgentListTools: output caps', () => {
     expect(result).toMatchObject({ truncated: 'maxBytes' });
   });
 
+  it('keeps the result under maxBytes when a filter value is long', async () => {
+    setup({ config: { resources: { orders: true }, maxBytes: 900 } });
+    await listToolsRegistered();
+    const result = await modelContext.call('list_filter', { set: { q: 'x'.repeat(2000) } });
+    expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThanOrEqual(900);
+    expect(result).toMatchObject({ filterOmitted: true });
+  });
+
+  it('keeps the list_select result under maxBytes', async () => {
+    setup({ config: { resources: { orders: true }, maxBytes: 40 } });
+    await listToolsRegistered();
+    const visible = (list?.data ?? []).map((record: { id: number }) => record.id);
+    expect(visible.length).toBeGreaterThan(5);
+    const result = (await modelContext.call('list_select', { ids: visible })) as {
+      selected: number;
+      selectedIds: unknown[];
+    };
+    expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThanOrEqual(40);
+    expect(result.selected).toBe(visible.length);
+    expect(result.selectedIds.length).toBeLessThan(visible.length); // fewer ids than selected
+  });
+
   it('returns only the configured fields', async () => {
     setup({ config: { resources: { orders: { fields: ['status'] } } } });
     await listToolsRegistered();
