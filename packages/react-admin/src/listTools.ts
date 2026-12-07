@@ -202,7 +202,7 @@ function filterTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool 
       returnsNote(options),
     inputSchema,
     annotations: toolAnnotations({
-      kind: 'read',
+      kind: 'navigate',
       untrustedContent: options.resource.untrustedContent,
     }),
     execute: async (input, { signal }) => {
@@ -268,7 +268,7 @@ function sortTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool {
       additionalProperties: false,
     },
     annotations: toolAnnotations({
-      kind: 'read',
+      kind: 'navigate',
       untrustedContent: options.resource.untrustedContent,
     }),
     execute: async (input, { signal }) => {
@@ -312,7 +312,7 @@ function pageTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool {
       additionalProperties: false,
     },
     annotations: toolAnnotations({
-      kind: 'read',
+      kind: 'navigate',
       untrustedContent: options.resource.untrustedContent,
     }),
     execute: async (input, { signal }) => {
@@ -372,7 +372,7 @@ function selectTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool 
       required: ['ids'],
       additionalProperties: false,
     },
-    annotations: toolAnnotations({ kind: 'read' }),
+    annotations: toolAnnotations({ kind: 'navigate' }),
     execute: async (input, { signal }) => {
       const list = deps.getList();
       const visible = new Map((list.data ?? []).map((record) => [String(record.id), record.id]));

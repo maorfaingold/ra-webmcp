@@ -78,6 +78,8 @@ const db = { orders, customers: [{ id: 1, name: 'Ada' }] };
 
 const LIST_TOOLS = ['list_filter', 'list_page', 'list_select', 'list_sort'];
 
+const defaultConfig: AgentToolsConfig = { resources: { orders: true, customers: true } };
+
 let modelContext: FakeModelContext;
 let list: ListControllerResult | undefined;
 
@@ -101,7 +103,8 @@ afterEach(() => {
 
 function setup(
   options: {
-    config?: AgentToolsConfig;
+    /** Default: orders and customers allowed. `null`: no AgentTools mounted. */
+    config?: AgentToolsConfig | null;
     rule?: AccessRule;
     filters?: ReactNode[] | null;
     resource?: string;
@@ -110,6 +113,7 @@ function setup(
   const data = createFakeDataProvider(db);
   const auth = createFakeAuthProvider(options.rule);
   const filters = options.filters === null ? undefined : (options.filters ?? orderFilters);
+  const config = options.config === undefined ? defaultConfig : options.config;
   const view = (config: AgentToolsConfig | undefined, filterInputs = filters) => (
     <>
       {config ? <AgentTools config={config} /> : null}
@@ -124,7 +128,7 @@ function setup(
       </ListBase>
     </>
   );
-  const harness = renderInAdmin(view(options.config), {
+  const harness = renderInAdmin(view(config ?? undefined), {
     dataProvider: data.dataProvider,
     authProvider: auth.authProvider,
     definitions,
@@ -167,10 +171,17 @@ describe('AgentListTools: registration gating', () => {
       ),
     );
     await settle();
+    expect(modelContext.toolNames().filter((name) => name.startsWith('list_'))).toEqual([]);
+  });
+
+  it('registers nothing without an AgentTools config', async () => {
+    setup({ config: null });
+    await waitFor(() => expect(list?.isPending).toBe(false));
+    await settle();
     expect(modelContext.toolNames()).toEqual([]);
   });
 
-  it('follows the AgentTools allowlist when one is mounted', async () => {
+  it('follows the AgentTools allowlist', async () => {
     setup({ config: { resources: { customers: true } } });
     await waitFor(() => expect(modelContext.toolNames()).toContain('customers_search'));
     await settle();
@@ -503,7 +514,7 @@ describe('AgentListTools: lifecycle', () => {
   it('re-registers when the filter inputs change', async () => {
     const { rerenderView } = setup();
     await listToolsRegistered();
-    rerenderView(undefined, [<NumberInput key="total" source="total_lte" />]);
+    rerenderView(defaultConfig, [<NumberInput key="total" source="total_lte" />]);
     await waitFor(() =>
       expect(Object.keys(inputSchema('list_filter').properties.set?.properties ?? {})).toEqual([
         'total_lte',

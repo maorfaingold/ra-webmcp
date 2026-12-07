@@ -1,10 +1,4 @@
-import {
-  createSensitiveFieldMatcher,
-  DEFAULT_MAX_ROWS,
-  getModelContext,
-  registerTool,
-  toolNameSegment,
-} from '@ra-webmcp/core';
+import { getModelContext, registerTool } from '@ra-webmcp/core';
 import { useAuthProvider, useFilterContext, useGetResourceLabel, useListContext } from 'ra-core';
 import {
   isValidElement,
@@ -15,12 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import {
-  resolveMaxBytes,
-  resolveResources,
-  resolveSensitiveMatcher,
-  type ResolvedResourceConfig,
-} from './config.js';
+import { resolveMaxBytes, resolveResources, resolveSensitiveMatcher } from './config.js';
 import { getAgentConfig, useAgentConfigVersion } from './configStore.js';
 import { inferFields } from './fields.js';
 import { baseFieldName, describeFilterInputs } from './listFilters.js';
@@ -44,11 +33,10 @@ const WAIT_MS = 10_000;
  * `list_sort`, `list_page` and `list_select`. Put it inside a react-admin
  * list (`<List>`, `<ListBase>`), for example as its first child.
  *
- * The tools exist only while the list is mounted, and only if the user may
- * `list` the resource (checked again on every call). When an `<AgentTools>`
- * is mounted, its config applies: the resource must be listed in
- * `config.resources`, and its `fields`, `filters`, `maxRows`, sensitive
- * fields and `onToolCall` are used. Without one, defaults apply.
+ * The tools exist only while the list is mounted, only while an
+ * `<AgentTools>` is mounted whose `config.resources` lists the resource, and
+ * only if the user may `list` it (checked again on every call). The config's
+ * `fields`, `filters`, `maxRows`, sensitive fields and `onToolCall` apply.
  *
  * Tool names are fixed, so only one list per page can have them.
  */
@@ -85,20 +73,14 @@ export const AgentListTools = ({ filters }: AgentListToolsProps = {}): null => {
     const { signal } = controller;
     const config = getAgentConfig();
 
-    let resourceConfig: ResolvedResourceConfig | undefined;
-    if (config) {
-      resourceConfig = resolveResources(config).find((candidate) => candidate.name === resource);
-      if (!resourceConfig) return; // not in the allowlist
-    } else {
-      resourceConfig = {
-        name: resource,
-        toolPrefix: toolNameSegment(resource),
-        maxRows: DEFAULT_MAX_ROWS,
-        untrustedContent: true,
-      };
-    }
+    // Page tools need an <AgentTools> config: its allowlist is the only way to opt in.
+    if (!config) return;
+    const resourceConfig = resolveResources(config).find(
+      (candidate) => candidate.name === resource,
+    );
+    if (!resourceConfig) return; // not in the allowlist
     const rc = resourceConfig;
-    const isSensitive = config ? resolveSensitiveMatcher(config) : createSensitiveFieldMatcher();
+    const isSensitive = resolveSensitiveMatcher(config);
     const configured = rc.fields ? new Set(['id', ...rc.fields]) : undefined;
     const fields = inferFields(latest.current.list.data ?? [], isSensitive).filter(
       (field) => !configured || configured.has(field.name),
@@ -124,7 +106,7 @@ export const AgentListTools = ({ filters }: AgentListToolsProps = {}): null => {
 
     const register = async () => {
       const context = await getModelContext(
-        config?.polyfill === undefined ? {} : { polyfill: config.polyfill },
+        config.polyfill === undefined ? {} : { polyfill: config.polyfill },
       );
       if (!context || signal.aborted) return;
       if (!(await canAccess({ action: 'list', resource, signal })) || signal.aborted) return;
@@ -134,8 +116,8 @@ export const AgentListTools = ({ filters }: AgentListToolsProps = {}): null => {
           label: rc.label ?? resourceLabel(latest.current.getResourceLabel, resource, 2),
           filterKeys,
           fields,
-          maxBytes: config ? resolveMaxBytes(config) : resolveMaxBytes({ resources: {} }),
-          sensitiveFields: config?.sensitiveFields ?? isSensitive,
+          maxBytes: resolveMaxBytes(config),
+          sensitiveFields: config.sensitiveFields ?? isSensitive,
         },
         deps,
       );
@@ -145,7 +127,7 @@ export const AgentListTools = ({ filters }: AgentListToolsProps = {}): null => {
           checkAccess,
           resource,
           onToolCall: (event) => getAgentConfig()?.onToolCall?.(event),
-          ...(config?.exposedTo ? { exposedTo: config.exposedTo } : {}),
+          ...(config.exposedTo ? { exposedTo: config.exposedTo } : {}),
         });
         unregister.ready.catch((error: unknown) => {
           if (!signal.aborted) reportProblem(error);
