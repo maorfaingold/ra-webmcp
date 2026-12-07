@@ -43,14 +43,39 @@ const SCALAR_KINDS: ReadonlySet<FieldKind> = new Set([
 
 const RANGE_KINDS: ReadonlySet<FieldKind> = new Set(['number', 'date']);
 
-/** Examples are only kept when they look like codes, not free text (and can't carry instructions). */
-const EXAMPLE_PATTERN = /^[A-Za-z0-9 _-]{1,24}$/;
+/**
+ * Field names, example values and choices end up in tool descriptions and
+ * schemas, which agents read as trusted. Only identifier-like field names,
+ * one-word examples and short choice lists are used, so record text can't
+ * carry instructions there.
+ */
+const FIELD_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
+/** Examples are only kept when they look like codes: one word, seen in two records or more. */
+const EXAMPLE_PATTERN = /^[A-Za-z0-9_-]{1,24}$/;
 const MAX_EXAMPLES = 8;
+const MAX_CHOICES = 50;
+const MAX_CHOICE_LENGTH = 64;
+
+/**
+ * The values to offer as an enum, or undefined when there are too many or one
+ * is too long to be a code (a list built from record text, for example).
+ */
+export function describableChoices<T extends string | number | boolean>(
+  values: readonly T[],
+): T[] | undefined {
+  if (values.length === 0 || values.length > MAX_CHOICES) return undefined;
+  if (values.some((value) => typeof value === 'string' && value.length > MAX_CHOICE_LENGTH)) {
+    return undefined;
+  }
+  return [...values];
+}
 
 /**
  * Infers field names and kinds from sample records, using react-admin's own
  * `inferTypeFromValues`. Fields for which `isSensitive` returns true are left
- * out entirely, so they can't be returned, filtered or sorted on.
+ * out entirely, so they can't be returned, filtered or sorted on. Fields whose
+ * names aren't identifiers are left out too: they aren't described, filtered
+ * or sorted on, though results still contain them.
  */
 export function inferFields(
   records: readonly Record<string, unknown>[],
@@ -59,7 +84,7 @@ export function inferFields(
   const values = new Map<string, unknown[]>();
   for (const record of records) {
     for (const [name, value] of Object.entries(record)) {
-      if (isSensitive(name)) continue;
+      if (isSensitive(name) || !FIELD_NAME_PATTERN.test(name)) continue;
       let list = values.get(name);
       if (!list) {
         list = [];
@@ -132,12 +157,16 @@ function valueTypeOf(values: unknown[]): ValueType {
 
 function exampleValues(values: unknown[], sampleSize: number): string[] | undefined {
   if (sampleSize < 5 || values.length === 0) return undefined;
-  const distinct = [...new Set(values)];
-  if (distinct.length > MAX_EXAMPLES || distinct.length === values.length) return undefined;
-  if (!distinct.every((value) => typeof value === 'string' && EXAMPLE_PATTERN.test(value))) {
+  const counts = new Map<unknown, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  if (counts.size > MAX_EXAMPLES) return undefined;
+  if (
+    ![...counts.keys()].every((value) => typeof value === 'string' && EXAMPLE_PATTERN.test(value))
+  ) {
     return undefined;
   }
-  return (distinct as string[]).sort();
+  const repeated = [...counts].filter(([, count]) => count >= 2).map(([value]) => value as string);
+  return repeated.length > 0 ? repeated.sort() : undefined;
 }
 
 /** Fields that can be filtered and sorted on: scalars only. */

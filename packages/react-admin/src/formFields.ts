@@ -1,5 +1,7 @@
 import type { JsonSchema } from '@ra-webmcp/core';
 
+import { describableChoices } from './fields.js';
+
 /** One input of the form on screen that an agent may fill. */
 export interface FormField {
   /** The react-hook-form name, which is the input's `source`. */
@@ -109,7 +111,7 @@ function describeInput(
   const inputType = element?.getAttribute('type')?.toLowerCase();
 
   const field: FormField = { name, required, kind: 'string', ...(label ? { label } : {}) };
-  const choices = root
+  const radios = root
     ? [
         ...root.querySelectorAll<HTMLInputElement>(
           `input[type="radio"]${attributeSelector('name', name)}`,
@@ -118,8 +120,9 @@ function describeInput(
         .map((radio) => radio.value)
         .filter((choice) => choice !== '')
     : [];
-  if (choices.length > 0) {
-    field.choices = [...new Set(choices)];
+  const choices = describableChoices([...new Set(radios)]);
+  if (choices) {
+    field.choices = choices;
     return field;
   }
 

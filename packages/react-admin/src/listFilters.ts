@@ -1,7 +1,7 @@
 import type { JsonSchema } from '@ra-webmcp/core';
 import { isValidElement, type ReactNode } from 'react';
 
-import { filterValueSchema, type FieldInfo } from './fields.js';
+import { describableChoices, filterValueSchema, type FieldInfo } from './fields.js';
 
 /** One filter key the agent may set on a list. */
 export interface ListFilterKey {
@@ -104,11 +104,11 @@ function inputSchema(
     fields.find((candidate) => candidate.name === baseFieldName(key));
   const label = typeof props.label === 'string' && props.label !== '' ? props.label : undefined;
   const reference = typeof props.reference === 'string' ? props.reference : undefined;
-  const choices = choiceValues(props.choices, props.optionValue);
+  const choices = describableChoices(choiceValues(props.choices, props.optionValue));
 
   let value: JsonSchema;
   let note: string | undefined;
-  if (choices.length > 0) {
+  if (choices) {
     value = { enum: choices };
   } else if (reference || field?.kind === 'reference') {
     value = { type: ['string', 'integer'] };
