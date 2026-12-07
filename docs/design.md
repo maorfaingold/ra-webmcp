@@ -1,6 +1,6 @@
 # ra-webmcp: agent-ready react-admin
 
-Design doc, last updated 5 Dec 2026. The live, editable version is the Claude Doc this file was exported from.
+Design doc, last updated 7 Dec 2026. This file is the source of truth: edit it here.
 
 ## Summary
 
