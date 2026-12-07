@@ -96,6 +96,13 @@ describe('registerTool', () => {
     expect(() => registerTool(context, echoTool({ name: 'a'.repeat(129) }))).toThrow(TypeError);
   });
 
+  it('throws synchronously on an input schema it cannot validate', () => {
+    const context = createFakeModelContext();
+    const schema = { type: 'object', patternProperties: { '^x': {} } } as JsonSchema;
+    expect(() => registerTool(context, echoTool({ inputSchema: schema }))).toThrow(TypeError);
+    expect(context.toolNames()).toEqual([]);
+  });
+
   it('never passes exposedTo unless asked', async () => {
     const context = createFakeModelContext();
     const spy = vi.spyOn(context, 'registerTool');

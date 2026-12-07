@@ -120,7 +120,7 @@ useAgentTool<{ invoiceId: string }>({
 - Read-only by default: saving, deleting and custom write tools need an explicit opt-in.
 - Results are capped (25 rows, 16 KB by default), and fields such as passwords, tokens, API keys
   and card numbers are never returned.
-- Tool input is validated against its schema before it runs.
+- Tool input is validated against its schema before it runs. A schema keyword the validator can't check is refused when the tool registers, never skipped.
 - An `onToolCall` hook receives one event per call with a hash of the input, never the input.
 
 ## Development

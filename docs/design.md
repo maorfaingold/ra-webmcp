@@ -201,7 +201,7 @@ useAgentTool({
 
 `useAgentTool` (implemented in week 2):
 
-- `inputSchema` is JSON Schema, the same format as core's `registerTool`, validated before `execute` runs (default: no input). Zod users pass `z.toJSONSchema(schema)`; ra-webmcp doesn't depend on Zod.
+- `inputSchema` is JSON Schema, the same format as core's `registerTool`, validated before `execute` runs (default: no input). Zod users pass `z.toJSONSchema(schema)`; ra-webmcp doesn't depend on Zod. A schema that uses a keyword the validator can't check doesn't register (see core below).
 - `kind` sets the risk hints and the opt-in. `read` and `navigate` tools need the resource listed in the `AgentTools` config. `fill` tools need its `write: 'fill'` or `'submit'`. `write` tools need their name in the resource's new `actions` list (`invoices: { actions: ['invoices_send_reminder'] }`), so each write tool is named in one place without also allowing `form_submit`. `consequential` is required for `write`.
 - `access` is checked with `canAccess` before the tool registers and before every call. Without a mounted `AgentTools`, the tool doesn't register.
 - `execute` is read through a ref, so an inline closure doesn't re-register the tool. Its result is returned as JSON without sensitive fields, and a result over `maxBytes` becomes a `result_too_large` error. A thrown `ToolError` reaches the agent as `{ error: { code, message } }`. `ToolError` is re-exported from `ra-webmcp`.
@@ -235,6 +235,8 @@ unregister(); // aborts the registration's AbortController
 ```
 
 `registerTool` validates input against `inputSchema`, re-runs `checkAccess` on every call, returns a thrown `ToolError` to the agent as `{ error: { code, message } }`, and reports `{ tool, resource, inputHash, ok, errorCode, durationMs }` to `onToolCall`, never the raw input. `@ra-webmcp/core/testing` exports `createFakeModelContext()` for unit tests.
+
+The validator checks `type`, `enum`, `const`, the object, array, string and number constraints (including `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `uniqueItems`, `propertyNames`, `minProperties` and `maxProperties`), `anyOf`, `oneOf`, `allOf`, `not`, and `$ref` into the schema's own `$defs` or `definitions`. Annotations (`title`, `description`, `format`, `examples`, `default`) are passed through unchecked. Any other keyword (`patternProperties`, `prefixItems`, `if`…), an unresolvable `$ref` or an invalid `pattern` makes `registerTool` throw a `TypeError` at registration (`assertSupportedSchema`), so input is never accepted because the validator skipped a rule.
 
 ## MVP scope and demo
 

@@ -1,6 +1,11 @@
 import { ToolError, type ToolErrorResult } from './errors.js';
 import type { ToolAnnotations } from './annotations.js';
-import { formatIssues, validateInput, type JsonSchema } from './jsonSchema.js';
+import {
+  assertSupportedSchema,
+  formatIssues,
+  validateInput,
+  type JsonSchema,
+} from './jsonSchema.js';
 import type { ModelContext } from './modelContext.js';
 import { hashInput, reportToolCall, type OnToolCall, type ToolCallEvent } from './toolCall.js';
 import { assertValidToolName } from './toolName.js';
@@ -17,7 +22,10 @@ export interface ToolDefinition<TInput = Record<string, unknown>> {
   title?: string;
   /** Written for an LLM: what the tool does, when to use it, what it returns. */
   description: string;
-  /** JSON Schema for the input. The input is validated against it before `execute` runs. */
+  /**
+   * JSON Schema for the input. The input is validated against it before
+   * `execute` runs; a keyword the validator can't check throws at registration.
+   */
   inputSchema?: JsonSchema;
   outputSchema?: JsonSchema;
   annotations?: ToolAnnotations;
@@ -74,6 +82,7 @@ export function registerTool<TInput = Record<string, unknown>>(
   options: RegisterToolOptions = {},
 ): Unregister {
   assertValidToolName(tool.name);
+  if (tool.inputSchema) assertSupportedSchema(tool.inputSchema);
 
   const controller = new AbortController();
   const unregister = () => controller.abort();

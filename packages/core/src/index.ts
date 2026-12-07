@@ -11,6 +11,7 @@ export {
 export { assertValidToolName, isValidToolName, toolNameSegment } from './toolName.js';
 export { ToolError, isToolError, type ToolErrorCode, type ToolErrorResult } from './errors.js';
 export {
+  assertSupportedSchema,
   formatIssues,
   isPlainObject,
   validateInput,
