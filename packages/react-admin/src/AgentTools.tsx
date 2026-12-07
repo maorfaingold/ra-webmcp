@@ -17,7 +17,7 @@ import {
   resolveSensitiveMatcher,
   type AgentToolsConfig,
 } from './config.js';
-import { publishAgentConfig, withdrawAgentConfig } from './configStore.js';
+import { hasUnsavedChanges, publishAgentConfig, withdrawAgentConfig } from './configStore.js';
 import { prepareResourceTools, type ResourceToolDeps } from './resourceTools.js';
 import { canAccessWith, reportProblem, resourceLabel } from './shared.js';
 
@@ -65,6 +65,7 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
       canAccess: canAccessWith(authProvider),
       navigate: (path) => latest.current.navigate(path),
       createPath: (params) => latest.current.createPath(params),
+      hasUnsavedChanges,
     };
 
     const register = async () => {

@@ -7,10 +7,16 @@ import {
   useTranslate,
 } from 'ra-core';
 import { useEffect, useLayoutEffect, useRef, type ReactElement } from 'react';
-import { useFormContext, type FieldValues, type UseFormReturn } from 'react-hook-form';
+import {
+  useFormContext,
+  useFormState,
+  type Control,
+  type FieldValues,
+  type UseFormReturn,
+} from 'react-hook-form';
 
 import { resolveMaxBytes, resolveResources, resolveSensitiveMatcher } from './config.js';
-import { getAgentConfig, useAgentConfigVersion } from './configStore.js';
+import { getAgentConfig, setFormDirty, useAgentConfigVersion } from './configStore.js';
 import { discoverFormFields, isInputVisible } from './formFields.js';
 import { prepareFormTools, type FormToolDeps } from './formTools.js';
 import { canAccessWith, reportProblem, resourceLabel } from './shared.js';
@@ -33,6 +39,7 @@ interface ControlNames {
  * `fields`, disabled inputs and array inputs of objects can't be filled.
  *
  * It renders a hidden `<span>`, used to find the form's inputs in the page.
+ * While the form has unsaved changes, `{resource}_open` refuses to navigate.
  */
 export const AgentFormTools = (): ReactElement => {
   const form = useFormContext() as UseFormReturn<FieldValues> | null;
@@ -148,5 +155,22 @@ export const AgentFormTools = (): ReactElement => {
     return () => controller.abort();
   }, [control, resource, mode, recordId, configVersion, authProvider]);
 
-  return <span ref={anchor} hidden data-ra-webmcp="form-tools" />;
+  return (
+    <>
+      <span ref={anchor} hidden data-ra-webmcp="form-tools" />
+      {control ? <UnsavedChangesTracker control={control} /> : null}
+    </>
+  );
+};
+
+/** Reports whether the form has unsaved changes, so `{resource}_open` won't discard them. */
+const UnsavedChangesTracker = ({ control }: { control: Control<FieldValues> }): null => {
+  const { isDirty } = useFormState({ control });
+  const token = useRef(Symbol('form'));
+  useEffect(() => {
+    const current = token.current;
+    setFormDirty(current, isDirty);
+    return () => setFormDirty(current, false);
+  }, [isDirty]);
+  return null;
 };

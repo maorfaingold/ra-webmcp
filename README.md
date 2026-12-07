@@ -87,7 +87,7 @@ export const CustomerEdit = () => (
 
 It registers `form_fill`, which fills the form's inputs on screen and returns validation errors,
 required inputs still empty, and filled inputs the user can't see (another tab), so the agent can
-point the user to them. It never saves: the user reviews the form and clicks Save. Password
+point the user to them. It never saves: the user reviews the form and clicks Save. While the form has unsaved changes, `{resource}_open` refuses to navigate away. Password
 and other sensitive inputs can't be filled. Page tools only register while an `AgentTools` is
 mounted.
 

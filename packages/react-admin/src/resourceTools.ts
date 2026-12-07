@@ -43,6 +43,8 @@ export interface ResourceToolDeps {
   canAccess: CanAccess;
   navigate: (path: string) => void;
   createPath: (params: CreatePathParams) => string;
+  /** Whether a form on screen has unsaved changes, which navigating would discard. */
+  hasUnsavedChanges: () => boolean;
 }
 
 export interface ResourceToolOptions {
@@ -358,7 +360,8 @@ function openTool(
     description:
       `Open a page of ${about(options)} in the app, so the user sees it: ` +
       `${pages.map((page) => pageNames[page]).join(', ')}. ` +
-      `Changes only what's on screen; it saves nothing. Returns the path opened.`,
+      `Changes only what's on screen; it saves nothing. Returns the path opened. ` +
+      `Refuses while a form on screen has unsaved changes: ask the user to save or discard them first.`,
     inputSchema: {
       type: 'object',
       properties: { page: { type: 'string', enum: pages }, id: idSchema(idType) },
@@ -376,6 +379,12 @@ function openTool(
       }
       if (!(await deps.canAccess({ action: input.page, resource: resource.name, signal }))) {
         throw new ToolError('forbidden', `The current user may not open the ${input.page} page.`);
+      }
+      if (deps.hasUnsavedChanges()) {
+        throw new ToolError(
+          'unsaved_changes',
+          'The form on screen has unsaved changes. Ask the user to save or discard them before opening another page.',
+        );
       }
       const path = deps.createPath({
         resource: resource.name,

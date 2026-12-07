@@ -1,6 +1,12 @@
 /** Error codes a tool can report back to the agent. */
 export type ToolErrorCode =
-  'invalid_input' | 'forbidden' | 'not_found' | 'unavailable' | 'result_too_large';
+  | 'invalid_input'
+  | 'forbidden'
+  | 'not_found'
+  | 'unavailable'
+  | 'result_too_large'
+  /** The page has unsaved changes that the call would throw away. */
+  | 'unsaved_changes';
 
 /**
  * An expected failure whose message is safe to show the agent.

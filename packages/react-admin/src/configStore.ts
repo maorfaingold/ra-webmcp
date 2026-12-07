@@ -56,3 +56,20 @@ export function useAgentConfigVersion(): number {
     () => version,
   );
 }
+
+/**
+ * Forms on screen with unsaved changes, reported by `<AgentFormTools>`, so
+ * navigation tools can refuse to throw those changes away.
+ */
+const dirtyForms = new Set<symbol>();
+
+/** Records whether the form identified by `token` has unsaved changes. */
+export function setFormDirty(token: symbol, dirty: boolean): void {
+  if (dirty) dirtyForms.add(token);
+  else dirtyForms.delete(token);
+}
+
+/** Whether a form on screen has unsaved changes. */
+export function hasUnsavedChanges(): boolean {
+  return dirtyForms.size > 0;
+}

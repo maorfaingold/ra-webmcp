@@ -74,7 +74,7 @@ Tools come in two layers. Resource tools exist whenever the user may access a re
 | --- | --- | --- | --- | --- |
 | `{resource}_search` | Resource has a list view | Query records by filter, sort and page; returns compact rows and a total | `dataProvider.getList`, fields inferred from records | Read-only |
 | `{resource}_get` | Resource has a show or edit view | Fetch one record by id | `dataProvider.getOne` | Read-only |
-| `{resource}_open` | Always | Navigate to a list, show, edit or create page | `useCreatePath` + router | Read-only |
+| `{resource}_open` | Always | Navigate to a list, show, edit or create page; refuses while a form with `AgentFormTools` has unsaved changes | `useCreatePath` + router | Read-only |
 | `list_filter` | A list is on screen | Apply the list's own filter inputs to the visible list | `ListContext.setFilters`, `FilterContext` | Read-only |
 | `list_sort`, `list_page` | A list is on screen | Sort or paginate the visible list | `setSort`, `setPage`, `setPerPage` | Read-only |
 | `list_select` | A list is on screen | Select rows by id, ready for a bulk action the user runs | `onSelect` | Read-only |
@@ -176,7 +176,7 @@ const CustomerEdit = () => (
 `AgentFormTools` (implemented in week 2):
 
 - It registers `form_fill` inside a react-admin form (`SimpleForm`, `TabbedForm`, `Form`) only while an `AgentTools` is mounted whose config lists the resource with `write: 'fill'` (or `'submit'`), and only if the user may `edit` the record (or `create`, for a form without a record id). The check runs again on every call. Page tools never register without an `AgentTools` config.
-- react-admin doesn't publish input metadata, so the fillable inputs are react-hook-form's mounted, enabled inputs (`control._names`), described from the DOM: the `<label>` text, the `*` react-admin adds to required labels, the `type` attribute, radio choices, then the current value. Sensitive names, `id`, inputs outside the config's `fields` and array inputs of objects are left out. `AgentFormTools` renders a hidden `<span>` to find its `<form>`.
+- react-admin doesn't publish input metadata, so the fillable inputs are react-hook-form's mounted, enabled inputs (`control._names`), described from the DOM: the `<label>` text, the `*` react-admin adds to required labels, the `type` attribute, radio choices, then the current value. Sensitive names, `id`, inputs outside the config's `fields` and array inputs of objects are left out. `AgentFormTools` renders a hidden `<span>` to find its `<form>`. While its form has unsaved changes (react-hook-form's `isDirty`, including values the agent filled), `{resource}_open` refuses with an `unsaved_changes` error that tells the agent to ask the user to save or discard first: the open tool carries `readOnlyHint`, so the browser wouldn't ask before navigating away.
 - `form_fill` takes `{ values }`, calls `setValue` with `shouldDirty` and `shouldTouch` (so Save becomes enabled), runs the inputs' validators with `trigger`, and returns `filled`, `notVisible` (filled inputs the user can't see, such as on an inactive tab of a `TabbedForm`, so the agent tells the user to check them before saving), `errors` (translated, decoding react-admin's `@@react-admin@@` and `{ message, args }` formats), `missingRequired`, `saved: false` and the form's values. Empty `values` reads the form. Annotations: no read-only hint (`kind: 'fill'`), not consequential.
 - `react-hook-form` is a peer dependency, as it is for ra-core.
 

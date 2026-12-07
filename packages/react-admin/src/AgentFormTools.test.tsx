@@ -468,6 +468,46 @@ describe('AgentFormTools: lifecycle', () => {
   });
 });
 
+describe('AgentFormTools: unsaved changes', () => {
+  it('makes {resource}_open refuse while the form has unsaved changes', async () => {
+    setup();
+    await formFillRegistered();
+    await waitFor(() => expect(modelContext.toolNames()).toContain('orders_open'));
+    await modelContext.call('form_fill', { values: { first_name: 'Grace' } });
+    await waitFor(() => expect(formState?.isDirty).toBe(true));
+    const refused = (await modelContext.call('orders_open', { page: 'list' })) as {
+      error?: { code: string; message: string };
+    };
+    expect(refused.error?.code).toBe('unsaved_changes');
+    expect(refused.error?.message).toMatch(/save or discard/);
+
+    form?.reset(form.getValues()); // the user saved: the values are the new baseline
+    await waitFor(() => expect(formState?.isDirty).toBe(false));
+    await expect(modelContext.call('orders_open', { page: 'list' })).resolves.toMatchObject({
+      opened: 'list',
+    });
+  });
+
+  it('forgets the form’s unsaved changes when the form tools unmount', async () => {
+    const { rerenderView } = setup();
+    await formFillRegistered();
+    await waitFor(() => expect(modelContext.toolNames()).toContain('orders_open'));
+    await modelContext.call('form_fill', { values: { first_name: 'Grace' } });
+    await waitFor(() => expect(formState?.isDirty).toBe(true));
+    rerenderView(fillConfig, false);
+    await noFormFill();
+    await expect(modelContext.call('orders_open', { page: 'list' })).resolves.toMatchObject({
+      opened: 'list',
+    });
+  });
+
+  it('says so in the open tool’s description', async () => {
+    setup();
+    await waitFor(() => expect(modelContext.toolNames()).toContain('orders_open'));
+    expect(modelContext.tools.get('orders_open')?.description).toMatch(/unsaved changes/);
+  });
+});
+
 describe('errorText', () => {
   const translate = (message: string, options?: Record<string, unknown>) =>
     `${message}${options && 'min' in options ? `(${String(options.min)})` : ''}`;
