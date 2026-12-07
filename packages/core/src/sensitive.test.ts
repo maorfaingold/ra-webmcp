@@ -52,6 +52,22 @@ describe('createSensitiveFieldMatcher (defaults)', () => {
     'pin',
     'otp',
     'mfa_secret',
+    // Names written as one lowercase word, with no separators to split on.
+    'userpassword',
+    'newpassword',
+    'oldpasswd',
+    'accesstoken',
+    'authtoken',
+    'apitoken',
+    'clientsecret',
+    'myapikey',
+    'awsaccesskey',
+    'privatekeypem',
+    'usercredentials',
+    'creditcardnumber',
+    'passcode',
+    'jwt',
+    'bearer',
   ])('treats %s as sensitive', (name) => {
     expect(isSensitive(name)).toBe(true);
   });
@@ -71,6 +87,9 @@ describe('createSensitiveFieldMatcher (defaults)', () => {
     'shipping_address',
     'total',
     'session_count',
+    'secretary',
+    'secretariat_name',
+    'tokenized_title',
   ])('leaves %s alone', (name) => {
     expect(isSensitive(name)).toBe(false);
   });

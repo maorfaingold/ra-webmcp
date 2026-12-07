@@ -94,7 +94,7 @@ The agent can never do more than the logged-in user, and by default it can't wri
 3. **The human saves.** The default write path is `form_fill`: the agent fills the form, and the user clicks Save.
 4. **Undo window.** Agent-triggered edits run in undoable mode, so react-admin's standard undo notification appears.
 5. **Risk hints.** Read tools carry `readOnlyHint`. Creates and deletes carry `consequentialHint`, so the browser can ask the user to confirm. Tools that return user-written text (notes, comments) carry `untrustedContentHint` against prompt injection.
-6. **Data minimization.** Search returns only list-visible or configured fields, at most 25 rows and a capped payload. Password, token and card fields are never returned.
+6. **Data minimization.** Search returns only list-visible or configured fields, at most 25 rows and a capped payload. Password, token and card fields are never returned. Names match by word (`confirm_password`, `apiKey`), and long stems such as password, secret and token also match inside one-word names (`userpassword`, `accesstoken`). Personal data such as tax ids or birth dates isn't on the default list: apps add it through `sensitiveFields`.
 7. **Same origin only.** No cross-origin exposure unless configured.
 8. **Audit hook.** An `onToolCall` callback receives user, tool, input hash and result, for the app's own logging.
 

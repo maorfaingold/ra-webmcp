@@ -7,9 +7,18 @@
 export type SensitiveFieldPattern = string | RegExp;
 
 /**
- * Field names that are never returned to an agent. Matching is word-based, so
- * `password` also catches `confirm_password` and `passwordHash`, while
- * `passenger` is left alone.
+ * Long stems that are sensitive wherever they appear in a name, so names
+ * written as one lowercase word (`userpassword`, `accesstoken`, `clientsecret`)
+ * are caught too. `secretary` and `tokenizer` are left alone.
+ */
+const SENSITIVE_STEMS =
+  /passw(?:or)?d|passphrase|passcode|secret(?!ar(?:y|ies|iat))|token(?!i[sz])|apikey|accesskey|privatekey|credential|creditcard/i;
+
+/**
+ * Field names that are never returned to an agent. Strings match whole words,
+ * so `password` also catches `confirm_password` and `passwordHash`, while
+ * `passenger` is left alone; a RegExp of long stems also catches names written
+ * as one word, such as `userpassword`.
  */
 export const DEFAULT_SENSITIVE_FIELDS: readonly SensitiveFieldPattern[] = Object.freeze([
   'password',
@@ -48,6 +57,9 @@ export const DEFAULT_SENSITIVE_FIELDS: readonly SensitiveFieldPattern[] = Object
   'sort code',
   'ssn',
   'social security',
+  'jwt',
+  'bearer',
+  SENSITIVE_STEMS,
 ]);
 
 /** Splits a field name into lowercase words: `creditCardNumber` → `['credit', 'card', 'number']`. */
