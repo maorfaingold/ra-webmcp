@@ -21,6 +21,7 @@ import {
     useListContext,
 } from 'react-admin';
 import { useMediaQuery, Divider, Tabs, Tab, Theme } from '@mui/material';
+import { AgentListTools } from 'ra-webmcp';
 
 import CustomerReferenceField from '../visitors/CustomerReferenceField';
 import AddressField from '../visitors/AddressField';
@@ -68,6 +69,8 @@ const OrderList = () => (
         title={<OrdersTitle />}
         queryOptions={{ meta: { embed: ['customer'] } }}
     >
+        {/* ra-webmcp addition: list_filter, list_sort, list_page and list_select for this list */}
+        <AgentListTools filters={orderFilters} />
         <TabbedDatagrid />
     </List>
 );

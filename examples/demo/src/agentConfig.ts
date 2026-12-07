@@ -11,6 +11,15 @@ export const agentConfig: AgentToolsConfig = {
         orders: {
             description:
                 'Orders placed by customers, with status, basket and totals',
+            // The order list sets status with tabs rather than a filter input,
+            // so list_filter learns about it here.
+            filters: {
+                status: {
+                    type: 'string',
+                    enum: ['ordered', 'delivered', 'cancelled'],
+                    description: 'Order status; "ordered" means pending',
+                },
+            },
         },
         invoices: { description: 'Invoices issued for delivered orders' },
         products: {
