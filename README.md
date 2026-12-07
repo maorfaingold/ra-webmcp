@@ -90,6 +90,29 @@ required inputs still empty. It never saves: the user reviews the form and click
 and other sensitive inputs can't be filled. Page tools only register while an `AgentTools` is
 mounted.
 
+For app actions, register a custom tool with `useAgentTool`. A tool that changes data must be named
+in the resource's `actions`:
+
+```tsx
+import { ToolError, useAgentTool } from 'ra-webmcp';
+
+// agentConfig: invoices: { actions: ['invoices_send_reminder'] }
+useAgentTool<{ invoiceId: string }>({
+  name: 'invoices_send_reminder',
+  description: 'Email a payment reminder for an overdue invoice',
+  inputSchema: {
+    type: 'object',
+    properties: { invoiceId: { type: 'string' } },
+    required: ['invoiceId'],
+    additionalProperties: false,
+  },
+  kind: 'write', // 'read' | 'navigate' | 'fill' | 'write'
+  consequential: true, // the browser may ask the user to confirm
+  access: { action: 'remind', resource: 'invoices' }, // canAccess, before registering and every call
+  execute: ({ invoiceId }) => api.sendReminder(invoiceId),
+});
+```
+
 ## Safety defaults
 
 - Tools are registered only for resources the logged-in user may access, and permissions are

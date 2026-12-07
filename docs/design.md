@@ -110,7 +110,7 @@ const agentConfig = {
   resources: {
     customers: { description: 'B2B customers and their billing details', write: 'fill' },
     orders: { description: 'Orders placed by customers', write: 'submit' },
-    invoices: { description: 'Invoices issued for orders' }, // read-only
+    invoices: { description: 'Invoices issued for orders', actions: ['invoices_send_reminder'] },
     audit_logs: false, // never exposed
   },
   maxRows: 25,
@@ -136,7 +136,7 @@ export const App = () => (
 `AgentTools` config (implemented in week 1):
 
 - `resources` is an allowlist. Only listed resources get tools: `true` uses the defaults, an object configures the resource, and `false` documents that a resource is never exposed. A listed resource that isn't declared as a `<Resource>` is ignored.
-- Per resource: `description`, `label` (default: react-admin's translated resource name), `write` (used by page tools from week 2), `fields` (only these fields are returned, filtered and sorted on), `filters` (extra search filter keys, as JSON Schemas), `untrustedContent` (default `true`) and `maxRows`.
+- Per resource: `description`, `label` (default: react-admin's translated resource name), `write` (`'fill'` enables `form_fill`), `actions` (custom write tools allowed, by name), `fields` (only these fields are returned, filtered and sorted on), `filters` (extra search filter keys, as JSON Schemas), `untrustedContent` (default `true`) and `maxRows`.
 - Global: `maxRows` (25), `maxBytes` (16 KB), `sensitiveFields` (default denylist from core), `onToolCall`, `polyfill` (default `true`) and `exposedTo` (unset).
 - Search filters are inferred from a sample `getList` page: exact matches on scalar fields, plus `_gte` and `_lte` on numbers and dates (the convention of `ra-data-fakerest` and JSON-server-style APIs), plus `q`. Fields that match the sensitive-field denylist can't be returned, filtered or sorted on.
 - Tools re-register when the config's data, the resources, the data provider or the auth provider change. Functions such as `onToolCall` don't count, so an inline config doesn't re-register on every render.
@@ -184,14 +184,28 @@ Custom actions use a hook with the same safety options:
 
 ```tsx
 useAgentTool({
-  name: 'invoice_send_reminder',
+  name: 'invoices_send_reminder',
   description: 'Email a payment reminder for an overdue invoice',
-  input: z.object({ invoiceId: z.string() }),
+  inputSchema: {
+    type: 'object',
+    properties: { invoiceId: { type: 'string' } },
+    required: ['invoiceId'],
+    additionalProperties: false,
+  },
+  kind: 'write',
   consequential: true,
   access: { action: 'remind', resource: 'invoices' },
   execute: ({ invoiceId }) => dataProvider.sendReminder(invoiceId),
 });
 ```
+
+`useAgentTool` (implemented in week 2):
+
+- `inputSchema` is JSON Schema, the same format as core's `registerTool`, validated before `execute` runs (default: no input). Zod users pass `z.toJSONSchema(schema)`; ra-webmcp doesn't depend on Zod.
+- `kind` sets the risk hints and the opt-in. `read` and `navigate` tools need the resource listed in the `AgentTools` config. `fill` tools need its `write: 'fill'` or `'submit'`. `write` tools need their name in the resource's new `actions` list (`invoices: { actions: ['invoices_send_reminder'] }`), so each write tool is named in one place without also allowing `form_submit`. `consequential` is required for `write`.
+- `access` is checked with `canAccess` before the tool registers and before every call. Without a mounted `AgentTools`, the tool doesn't register.
+- `execute` is read through a ref, so an inline closure doesn't re-register the tool. Its result is returned as JSON without sensitive fields, and a result over `maxBytes` becomes a `result_too_large` error. A thrown `ToolError` reaches the agent as `{ error: { code, message } }`. `ToolError` is re-exported from `ra-webmcp`.
+- `enabled: false` unregisters the tool. It re-registers when its name, description, schema, kind, access or the config change, and unregisters on unmount.
 
 Tool registration uses `document.modelContext` where the browser has it, and the `@w3c/webmcp-polyfill` elsewhere. Types come from `webmcp-types`.
 

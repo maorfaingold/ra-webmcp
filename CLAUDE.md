@@ -16,7 +16,7 @@ Week 1 of a 4-week MVP. The plan is in `docs/design.md`, section "MVP scope and 
 ## Repo layout (pnpm workspace)
 
 - `packages/core`: framework-agnostic. Tool registry over `document.modelContext`, polyfill loading, JSON Schema helpers, safety helpers (caps, redaction, hints), `onToolCall` plumbing. No React or react-admin imports here.
-- `packages/react-admin`: the adapter, published as `ra-webmcp`. Exports `AgentTools`, `AgentListTools`, `AgentFormTools`, `useAgentTool`. Depends on `core`; `ra-core` and React are peer dependencies.
+- `packages/react-admin`: the adapter, published as `ra-webmcp`. Exports `AgentTools`, `AgentListTools`, `AgentFormTools`, `useAgentTool`. Depends on `core`; `ra-core`, `react-hook-form` and React are peer dependencies.
 - `examples/demo`: react-admin's e-commerce demo (MIT, vendored at v5.15.7) wired with ra-webmcp, used for manual testing and the public demo. Its Vite config aliases `ra-webmcp` and `@ra-webmcp/core` to their sources, so `pnpm dev` needs no build.
 
 Workspace packages resolve each other through a `source` export condition (`customConditions` in `tsconfig.base.json`) and Vitest aliases, so typecheck and tests run without building first.
@@ -84,7 +84,7 @@ Verify against `webmcp-types` before changing anything here. If the types and th
 ## Safety rules (non-negotiable)
 
 1. A tool can never do more than the logged-in user. Check `canAccess` before registering a tool and again inside `execute`.
-2. Read-only by default. `form_submit`, deletes and custom write tools need an explicit opt-in per resource in the config.
+2. Read-only by default. `form_submit`, deletes and custom write tools need an explicit opt-in per resource in the config (`write: 'fill'` for `form_fill`, `actions: [toolName]` for custom write tools). Page and custom tools never register without a mounted `AgentTools`.
 3. The default write path is `form_fill`: the agent fills the form, and the human clicks Save.
 4. Annotations: `readOnlyHint` on reads; `consequentialHint` on creates, deletes and anything irreversible; `untrustedContentHint` on tools that return user-written text.
 5. Output caps: at most 25 rows by default (`maxRows`) and a capped serialized size (default 16 KB, configurable). Never return fields that match the sensitive-field denylist (password, token, secret, api key, card, CVV, IBAN and similar; configurable).
