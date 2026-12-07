@@ -15,10 +15,16 @@ export interface AgentResourceConfig {
   /** Overrides the resource label (by default react-admin's translated resource name). */
   label?: string;
   /**
-   * Write access for agents. `'fill'` lets agents fill forms (page tools, week 2);
-   * `'submit'` also lets them save. Resource tools are read-only either way.
+   * Write access for agents. `'fill'` lets agents fill forms (`AgentFormTools`)
+   * and use custom `kind: 'fill'` tools; `'submit'` will also let them save.
+   * Resource tools are read-only either way.
    */
   write?: 'fill' | 'submit';
+  /**
+   * Custom write tools agents may use for this resource, by tool name: a
+   * `useAgentTool` with `kind: 'write'` only registers if its name is listed here.
+   */
+  actions?: string[];
   /** Only these fields are returned, filtered and sorted on. Default: all inferred fields. */
   fields?: string[];
   /** Extra filter keys for search, as JSON Schemas (for example `{ q2: { type: 'string' } }`). */
