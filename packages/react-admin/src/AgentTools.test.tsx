@@ -513,3 +513,96 @@ describe('AgentTools: lifecycle', () => {
     expect(modelContext.toolNames()).toEqual([]);
   });
 });
+
+describe('AgentTools: experimental generic layout', () => {
+  const genericConfig: AgentToolsConfig = { ...baseConfig, experimental_toolLayout: 'generic' };
+  const GENERIC_TOOLS = ['records_get', 'records_open', 'records_search'];
+
+  function resourceEnum(name: string): unknown {
+    const schema = modelContext.tools.get(name)?.inputSchema as {
+      properties: { resource: { enum: string[] } };
+      required: string[];
+    };
+    expect(schema.required).toContain('resource');
+    return schema.properties.resource.enum;
+  }
+
+  it('registers one search, get and open tool with a resource argument', async () => {
+    setup({ config: genericConfig });
+    await toolsRegistered(GENERIC_TOOLS);
+    expect(resourceEnum('records_search')).toEqual([
+      'customers',
+      'invoices',
+      'orderItems',
+      'orders',
+      'reviews',
+    ]);
+    expect(resourceEnum('records_get')).toEqual(['customers', 'orders', 'reviews']);
+  });
+
+  it('describes every resource without naming per-resource tools', async () => {
+    setup({ config: genericConfig });
+    await toolsRegistered(GENERIC_TOOLS);
+    const description = modelContext.tools.get('records_search')?.description ?? '';
+    expect(description).toContain('resource "orders"');
+    expect(description).toContain('Orders placed by customers');
+    expect(description).toContain('total_spent');
+    expect(description).not.toMatch(/\b(customers|orders)_(search|get|open)\b/);
+    expect(modelContext.tools.get('records_search')?.annotations).toMatchObject({
+      readOnlyHint: true,
+      untrustedContentHint: true,
+    });
+  });
+
+  it('runs the resource tool with the rest of the input', async () => {
+    const { location } = setup({ config: genericConfig });
+    await toolsRegistered(GENERIC_TOOLS);
+
+    const result = (await modelContext.call('records_search', {
+      resource: 'orders',
+      filter: { status: 'delivered' },
+      perPage: 2,
+    })) as { total: number; data: { status: string }[] };
+    expect(result.total).toBe(10);
+    expect(result.data.map((row) => row.status)).toEqual(['delivered', 'delivered']);
+
+    const customer = (await modelContext.call('records_get', {
+      resource: 'customers',
+      id: '3',
+    })) as { data: Record<string, unknown> };
+    expect(customer.data.id).toBe(3);
+    expect(customer.data).not.toHaveProperty('password');
+
+    await modelContext.call('records_open', { resource: 'orders', page: 'show', id: 3 });
+    await waitFor(() => expect(location.pathname).toBe('/orders/3/show'));
+  });
+
+  it("validates the rest of the input against the resource's own schema", async () => {
+    setup({ config: genericConfig });
+    await toolsRegistered(GENERIC_TOOLS);
+    await expect(
+      modelContext.call('records_search', { resource: 'orders', filter: { nope: 1 } }),
+    ).resolves.toMatchObject({ error: { code: 'invalid_input' } });
+    await expect(
+      modelContext.call('records_open', { resource: 'invoices', page: 'edit', id: 1 }),
+    ).resolves.toMatchObject({ error: { code: 'invalid_input' } });
+    await expect(
+      modelContext.call('records_get', { resource: 'invoices', id: 1 }),
+    ).resolves.toMatchObject({ error: { code: 'invalid_input' } });
+  });
+
+  it("checks the resource's permission on every call", async () => {
+    const { setRule, getList } = setup({ config: genericConfig });
+    await toolsRegistered(GENERIC_TOOLS);
+    getList.mockClear();
+    setRule(({ resource }) => resource !== 'orders');
+
+    await expect(
+      modelContext.call('records_search', { resource: 'orders' }),
+    ).resolves.toMatchObject({ error: { code: 'forbidden' } });
+    expect(getList).not.toHaveBeenCalled();
+    await expect(
+      modelContext.call('records_search', { resource: 'customers', perPage: 1 }),
+    ).resolves.toMatchObject({ total: 40 });
+  });
+});

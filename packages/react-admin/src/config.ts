@@ -60,6 +60,13 @@ export interface AgentToolsConfig {
    * tools same-origin, which is the default.
    */
   exposedTo?: string[];
+  /**
+   * EXPERIMENTAL and temporary, for the evals that settle tool naming:
+   * `'generic'` registers one `records_search`, `records_get` and
+   * `records_open` with a `resource` argument instead of tools per resource.
+   * Default `'per-resource'`.
+   */
+  experimental_toolLayout?: 'per-resource' | 'generic';
 }
 
 /** One resource, as AgentTools works with it after normalizing the config. */

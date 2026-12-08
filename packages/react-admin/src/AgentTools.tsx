@@ -18,7 +18,8 @@ import {
   type AgentToolsConfig,
 } from './config.js';
 import { hasUnsavedChanges, publishAgentConfig, withdrawAgentConfig } from './configStore.js';
-import { prepareResourceTools, type ResourceToolDeps } from './resourceTools.js';
+import { combineResourceTools, type ResourceTools } from './genericTools.js';
+import { prepareResourceTools, type PreparedTool, type ResourceToolDeps } from './resourceTools.js';
 import { canAccessWith, reportProblem, resourceLabel } from './shared.js';
 
 export interface AgentToolsProps {
@@ -75,16 +76,14 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
       if (!context || signal.aborted) return;
 
       const isSensitive = resolveSensitiveMatcher(currentConfig);
-      const registered = new Set<string>();
-      await Promise.all(
-        resolveResources(currentConfig).map(async (resource) => {
+      const prepared = await Promise.all(
+        resolveResources(currentConfig).map(async (resource): Promise<ResourceTools | null> => {
           const definition = latest.current.definitions[resource.name];
-          if (!definition) return; // listed in the config but not declared as a <Resource>
+          if (!definition) return null; // listed in the config but not declared as a <Resource>
           const { getResourceLabel } = latest.current;
           const label = (count: number) => resourceLabel(getResourceLabel, resource.name, count);
-          let tools;
           try {
-            tools = await prepareResourceTools(
+            const tools = await prepareResourceTools(
               {
                 resource,
                 definition,
@@ -97,34 +96,44 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
               deps,
               signal,
             );
+            return { resource: resource.name, toolPrefix: resource.toolPrefix, tools };
           } catch (error) {
             if (!signal.aborted) reportProblem(error);
-            return;
-          }
-          if (signal.aborted) return;
-          for (const { tool, checkAccess } of tools) {
-            if (registered.has(tool.name)) {
-              reportProblem(
-                new Error(
-                  `ra-webmcp: two resources produce the tool name ${tool.name}; skipping one.`,
-                ),
-              );
-              continue;
-            }
-            registered.add(tool.name);
-            const unregister = registerTool(context, tool, {
-              signal,
-              checkAccess,
-              resource: resource.name,
-              onToolCall: (event) => latest.current.config.onToolCall?.(event),
-              ...(currentConfig.exposedTo ? { exposedTo: currentConfig.exposedTo } : {}),
-            });
-            unregister.ready.catch((error: unknown) => {
-              if (!signal.aborted) reportProblem(error);
-            });
+            return null;
           }
         }),
       );
+      if (signal.aborted) return;
+
+      const resources = prepared.filter((item): item is ResourceTools => item !== null);
+      const toRegister: { prepared: PreparedTool; resource?: string }[] =
+        currentConfig.experimental_toolLayout === 'generic'
+          ? combineResourceTools(resources).map((item) => ({ prepared: item }))
+          : resources.flatMap(({ resource, tools }) =>
+              tools.map((item) => ({ prepared: item, resource })),
+            );
+
+      const registered = new Set<string>();
+      for (const { prepared: item, resource } of toRegister) {
+        const { tool, checkAccess } = item;
+        if (registered.has(tool.name)) {
+          reportProblem(
+            new Error(`ra-webmcp: two resources produce the tool name ${tool.name}; skipping one.`),
+          );
+          continue;
+        }
+        registered.add(tool.name);
+        const unregister = registerTool(context, tool, {
+          signal,
+          checkAccess,
+          ...(resource ? { resource } : {}),
+          onToolCall: (event) => latest.current.config.onToolCall?.(event),
+          ...(currentConfig.exposedTo ? { exposedTo: currentConfig.exposedTo } : {}),
+        });
+        unregister.ready.catch((error: unknown) => {
+          if (!signal.aborted) reportProblem(error);
+        });
+      }
     };
     register().catch((error: unknown) => {
       if (!signal.aborted) reportProblem(error);
