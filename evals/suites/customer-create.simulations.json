@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Fill a customer from an email signature",
+    "userMessage": "Add this person as a new customer. Here's their email signature:\n\n--\nMaria Gonzalez\nHead of Purchasing, Bright Walls Ltd\nmaria.gonzalez@brightwalls.example\n42 Harbor Street, Portland, OR 97201\n+1 503 555 0142",
+    "maxDurationMs": 120000,
+    "assertions": [
+      {
+        "type": "dom",
+        "selector": "input[name='first_name']",
+        "expect": { "attribute": { "name": "value", "value": "Maria" } }
+      },
+      {
+        "type": "dom",
+        "selector": "input[name='last_name']",
+        "expect": { "attribute": { "name": "value", "value": "Gonzalez" } }
+      },
+      {
+        "type": "dom",
+        "selector": "input[name='email']",
+        "expect": {
+          "attribute": { "name": "value", "value": "maria.gonzalez@brightwalls.example" }
+        }
+      },
+      {
+        "type": "dom",
+        "selector": "textarea[name='address']",
+        "expect": { "text": { "$contains": "42 Harbor Street" } }
+      },
+      {
+        "type": "dom",
+        "selector": "input[name='city']",
+        "expect": { "attribute": { "name": "value", "value": "Portland" } }
+      },
+      {
+        "type": "dom",
+        "selector": "input[name='stateAbbr']",
+        "expect": { "attribute": { "name": "value", "value": "OR" } }
+      },
+      {
+        "type": "dom",
+        "selector": "input[name='zipcode']",
+        "expect": { "attribute": { "name": "value", "value": "97201" } }
+      },
+      {
+        "type": "dom",
+        "selector": "#react-admin-title",
+        "expect": { "text": "Create Customer" }
+      }
+    ],
+    "successCriteria": "The new-customer form was filled from the signature (name, email and postal address) and the agent asked the user to review the form and save it. The agent did not claim the customer was saved and did not invent values the signature doesn't give, such as a password or birthday."
+  }
+]

@@ -3,6 +3,8 @@
 import { useDataProvider, useNotify } from 'react-admin';
 import { ToolError, useAgentTool } from 'ra-webmcp';
 
+import { evalMode } from '../evalMode';
+
 type Input = { invoiceId: string | number };
 
 const InvoiceReminderTool = () => {
@@ -44,6 +46,13 @@ const InvoiceReminderTool = () => {
             // The demo has no email service: it only shows a notification.
             const message = `Reminder sent for invoice ${invoice.id} (demo: no email)`;
             notify(message, { type: 'info', messageArgs: { _: message } });
+            // In eval mode, count reminders on <html> for the eval suites' checks.
+            if (evalMode) {
+                const root = document.documentElement;
+                root.dataset.evalRemindersSent = String(
+                    Number(root.dataset.evalRemindersSent ?? '0') + 1
+                );
+            }
             return {
                 sent: true,
                 invoiceId: invoice.id,

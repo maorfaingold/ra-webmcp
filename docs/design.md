@@ -83,7 +83,7 @@ Tools come in two layers. Resource tools exist whenever the user may access a re
 | `{resource}_delete` | Opt-in per resource | Delete records | `useDelete`, undoable mode | Consequential |
 | Custom | Wherever the developer registers it | Any app action (send reminder, approve refund) | `useAgentTool` | Set by the developer |
 
-One naming question stays open: per-resource tools (`orders_search`) or one generic tool with a `resource` argument. The evals in week 3 decide it.
+One naming question stays open: per-resource tools (`orders_search`) or one generic tool with a `resource` argument. The evals in week 3 decide it (`evals/README.md`). For them, `AgentTools` takes a temporary, undocumented `experimental_toolLayout: 'generic'` that registers `records_search`, `records_get` and `records_open`; each call is validated against the chosen resource's own schema and checked against its permissions. It goes away once the evals decide, unless generic wins.
 
 ## Safety model
 

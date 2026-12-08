@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Invoice tools run",
+    "messages": [{ "role": "user", "type": "message", "content": "smoke" }],
+    "expectedCall": [
+      { "functionName": "records_get", "arguments": { "resource": "customers", "id": 46 } },
+      { "functionName": "invoices_send_reminder", "arguments": { "invoiceId": 2 } }
+    ]
+  }
+]

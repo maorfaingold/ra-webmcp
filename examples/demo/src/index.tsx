@@ -3,6 +3,10 @@ import { createHashRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
 import App from './App';
+import { evalMode } from './evalMode';
+
+// ra-webmcp addition: in eval mode, start signed in (see evalMode.ts).
+if (evalMode) localStorage.setItem('username', 'demo');
 
 // ra-webmcp change: provide the router instead of letting <Admin> create one.
 // ra-core 5.15 asks react-router not to wrap navigations in startTransition

@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Customer form tools run",
+    "messages": [{ "role": "user", "type": "message", "content": "smoke" }],
+    "expectedCall": [
+      { "functionName": "customers_search", "arguments": { "perPage": 1 } },
+      {
+        "functionName": "form_fill",
+        "arguments": { "values": { "first_name": "Maria", "last_name": "Gonzalez" } }
+      }
+    ]
+  }
+]

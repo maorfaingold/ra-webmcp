@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "build:evals": "VITE_EVALS=1 vite build --outDir dist-evals",
+    "preview:evals": "vite preview --outDir dist-evals --port 5174 --strictPort"
   },
   "dependencies": {
     "@marmelab/query-string": "^7.1.4",
@@ -31,6 +33,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

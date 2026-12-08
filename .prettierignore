@@ -1,4 +1,5 @@
 dist/
+dist-evals/
 coverage/
 pnpm-lock.yaml
 docs/design.md

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-evals/
 coverage/
 *.tsbuildinfo
 .vite/
@@ -8,3 +9,4 @@ coverage/
 .env
 .env.*
 !.env.example
+.evals/

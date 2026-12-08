@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Orders list tools run",
+    "messages": [{ "role": "user", "type": "message", "content": "smoke" }],
+    "expectedCall": [
+      {
+        "functionName": "records_search",
+        "arguments": { "resource": "orders", "filter": { "status": "ordered" }, "perPage": 1 }
+      },
+      { "functionName": "list_filter", "arguments": { "set": { "total_gte": 500 } } },
+      { "functionName": "list_sort", "arguments": { "field": "total", "order": "DESC" } },
+      {
+        "functionName": "records_open",
+        "arguments": { "resource": "orders", "page": "edit", "id": 343 }
+      }
+    ]
+  }
+]

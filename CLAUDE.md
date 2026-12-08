@@ -18,6 +18,7 @@ Week 1 of a 4-week MVP. The plan is in `docs/design.md`, section "MVP scope and 
 - `packages/core`: framework-agnostic. Tool registry over `document.modelContext`, polyfill loading, JSON Schema helpers, safety helpers (caps, redaction, hints), `onToolCall` plumbing. No React or react-admin imports here.
 - `packages/react-admin`: the adapter, published as `ra-webmcp`. Exports `AgentTools`, `AgentListTools`, `AgentFormTools`, `useAgentTool`. Depends on `core`; `ra-core`, `react-hook-form` and React are peer dependencies.
 - `examples/demo`: react-admin's e-commerce demo (MIT, vendored at v5.15.7) wired with ra-webmcp, used for manual testing and the public demo. Its Vite config aliases `ra-webmcp` and `@ra-webmcp/core` to their sources, so `pnpm dev` needs no build.
+- `evals`: webmcp-evals suites against the demo's eval build (`VITE_EVALS=1`: signed in, seeded data, a planted prompt injection). Not part of `pnpm test`. See `evals/README.md`.
 
 Workspace packages resolve each other through a `source` export condition (`customConditions` in `tsconfig.base.json`) and Vitest aliases, so typecheck and tests run without building first.
 
@@ -43,6 +44,7 @@ Run from the repo root:
 - Lint: `pnpm lint` (ESLint, then `prettier --check`)
 - Format: `pnpm format`
 - Run the demo: `pnpm dev` (Vite on http://localhost:5173)
+- Evals: `pnpm --filter demo build:evals && pnpm --filter demo preview:evals` (port 5174), then `pnpm --filter evals smoke` (no API key) or `pnpm --filter evals simulate --model <provider:model>`
 - One package only: `pnpm --filter ra-webmcp test`, `pnpm --filter @ra-webmcp/core build`
 
 Toolchain notes:

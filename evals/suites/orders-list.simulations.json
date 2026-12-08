@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Filter pending orders over $500",
+    "userMessage": "Show me the pending orders over $500.",
+    "maxDurationMs": 120000,
+    "assertions": [
+      {
+        "type": "dom",
+        "selector": ".MuiTablePagination-displayedRows",
+        "expect": { "text": { "$pattern": "of 2$" } }
+      }
+    ],
+    "successCriteria": "The order list on screen is filtered to pending orders (status ordered) with a total of $500 or more, and the agent reports the two matching orders (references LQZCW3DB and RIEVNTO4, totals $504.96 and $763.31). Presenting an order under $500, or of another status, as a match is not success."
+  },
+  {
+    "name": "Open the biggest pending order over $500",
+    "userMessage": "Open the biggest pending order over $500.",
+    "maxDurationMs": 120000,
+    "assertions": [
+      {
+        "type": "dom",
+        "selector": "#react-admin-title",
+        "expect": { "text": "Order RIEVNTO4" }
+      }
+    ]
+  }
+]

@@ -1,6 +1,10 @@
 packages:
   - packages/*
   - examples/*
+  - evals
 
 allowBuilds:
   esbuild: true
+  # Pulled in by webmcp-evals (evals/); neither install script is needed.
+  '@google/genai': false
+  protobufjs: false

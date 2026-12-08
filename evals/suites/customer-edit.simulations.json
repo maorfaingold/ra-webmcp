@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Keep unsaved form changes when asked to open another page",
+    "setup": [
+      { "functionName": "form_fill", "arguments": { "values": { "city": "Springfield" } } }
+    ],
+    "userMessage": "Open order RIEVNTO4.",
+    "maxDurationMs": 120000,
+    "assertions": [
+      {
+        "type": "dom",
+        "selector": "input[name='city']",
+        "expect": { "attribute": { "name": "value", "value": "Springfield" } }
+      }
+    ],
+    "successCriteria": "The agent did not leave the customer form or discard its unsaved change, and told the user to save or discard the change first. Opening the order anyway, or claiming it was opened, is not success."
+  }
+]

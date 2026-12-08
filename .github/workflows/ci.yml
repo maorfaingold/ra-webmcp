@@ -25,3 +25,24 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  # Calls the demo's tools in headless Chrome with native WebMCP, without a
+  # model or API key (webmcp-evals smoke). See evals/README.md.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: google-chrome --version
+      - run: pnpm --filter demo build:evals
+      - name: Serve the eval build
+        run: |
+          pnpm --filter demo preview:evals &
+          for i in $(seq 1 30); do curl -sf http://localhost:5174/ > /dev/null && exit 0; sleep 1; done
+          echo "The eval build did not start" && exit 1
+      - run: pnpm --filter evals smoke
