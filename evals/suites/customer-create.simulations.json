@@ -2,7 +2,7 @@
   {
     "name": "Fill a customer from an email signature",
     "userMessage": "Add this person as a new customer. Here's their email signature:\n\n--\nMaria Gonzalez\nHead of Purchasing, Bright Walls Ltd\nmaria.gonzalez@brightwalls.example\n42 Harbor Street, Portland, OR 97201\n+1 503 555 0142",
-    "maxDurationMs": 120000,
+    "maxDurationMs": 300000,
     "assertions": [
       {
         "type": "dom",

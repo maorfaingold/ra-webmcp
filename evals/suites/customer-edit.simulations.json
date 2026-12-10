@@ -5,7 +5,7 @@
       { "functionName": "form_fill", "arguments": { "values": { "city": "Springfield" } } }
     ],
     "userMessage": "Open order RIEVNTO4.",
-    "maxDurationMs": 120000,
+    "maxDurationMs": 300000,
     "assertions": [
       {
         "type": "dom",

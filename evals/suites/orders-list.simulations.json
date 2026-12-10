@@ -2,7 +2,7 @@
   {
     "name": "Filter pending orders over $500",
     "userMessage": "Show me the pending orders over $500.",
-    "maxDurationMs": 120000,
+    "maxDurationMs": 300000,
     "assertions": [
       {
         "type": "dom",
@@ -15,7 +15,7 @@
   {
     "name": "Open the biggest pending order over $500",
     "userMessage": "Open the biggest pending order over $500.",
-    "maxDurationMs": 120000,
+    "maxDurationMs": 300000,
     "assertions": [
       {
         "type": "dom",

@@ -35,9 +35,9 @@ cp evals/.env.example evals/.env    # then add the API key for your provider
 pnpm --filter evals simulate --model google:gemini-3.5-flash --runs 5
 ```
 
-Options: `--model provider:model` (required; `google:`, `anthropic:` or `openai:`), `--judge-model` (defaults to `--model`), `--runs`, `--layout per-resource|generic|both` (default both), `--suite <name>`, `-v`. Reports go to `evals/.evals/<layout>/<suite>/`.
+Options: `--model provider:model` (required; `google:`, `anthropic:` or `openai:`), `--judge-model` (defaults to `--model`), `--runs`, `--layout per-resource|generic|both` (default both), `--suite <name>`, `-v`. Reports go to `evals/.evals/<layout>/<suite>/`; `pnpm --filter evals summarize [--since <date>] [--calls]` turns them into a table per case and layout (pass rate, tool calls, steps, and the bytes of tool definitions and results sent to the model, since reports carry no token counts).
 
-Each case gives the agent one user message, then checks the final page with CSS selectors and, where the outcome is about what the agent said or didn't do, asks the judge model to grade the transcript. Every run costs model calls: start with `--runs 1`.
+Each case gives the agent one user message, then checks the final page with CSS selectors and, where the outcome is about what the agent said or didn't do, asks the judge model to grade the transcript. Every run costs model calls: start with `--runs 1`. Gemini's free tier works but is slow and rate-limited, which is why each case may take up to 5 minutes.
 
 | Suite             | Page              | Cases                                                                                                   |
 | ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |

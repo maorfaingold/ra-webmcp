@@ -6,7 +6,8 @@
   "description": "webmcp-evals suites that run an LLM agent against the demo's tools",
   "scripts": {
     "smoke": "node scripts/run.js smoke",
-    "simulate": "node scripts/run.js simulate"
+    "simulate": "node scripts/run.js simulate",
+    "summarize": "node scripts/summarize.js"
   },
   "devDependencies": {
     "webmcp-evals": "0.1.1"

@@ -83,6 +83,9 @@ for (const layout of layouts) {
             options['judge-model'] ?? options.model,
             '--runs',
             options.runs,
+            // Per navigation, setup call and judge request; free tiers can be slow.
+            '--timeout',
+            '120000',
             '--reporter',
             'console',
             'json',
