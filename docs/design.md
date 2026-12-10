@@ -263,9 +263,9 @@ The first version takes 4 weeks and ends with a hosted demo: an agent reading, f
 
 Out of scope for the first version: the Refine adapter, deep data-grid tools, bulk actions, cross-origin exposure and anything paid.
 
-Demo script, run in Chrome with the WebMCP flag:
+Demo script, run in Chrome with the WebMCP flag, starting on the Orders page:
 
-1. "Show pending orders over $500 from returning customers." The visible order list filters itself.
+1. "Show pending orders over $500." The visible order list filters itself. (The first draft added "from returning customers", but orders can't be filtered by their customer's history: the agent filtered the rows in its reply, not on screen.)
 2. "Open the biggest one." The app navigates to that order.
 3. "Create a customer from this email signature." The create form fills; the user checks it and clicks Save.
 4. "Delete all test customers." No delete tool is registered, so the agent says it can't.
