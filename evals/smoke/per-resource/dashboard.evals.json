@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Open the order list filtered and sorted",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "smoke"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "orders_open",
+        "arguments": {
+          "page": "list",
+          "filter": {
+            "status": "ordered",
+            "total_gte": 500
+          },
+          "sort": {
+            "field": "total",
+            "order": "DESC"
+          }
+        }
+      }
+    ]
+  }
+]

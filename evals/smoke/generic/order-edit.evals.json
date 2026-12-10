@@ -1,0 +1,25 @@
+[
+  {
+    "name": "Open the new customer form filled",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "smoke"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "records_open",
+        "arguments": {
+          "resource": "customers",
+          "page": "create",
+          "values": {
+            "first_name": "Maria",
+            "last_name": "Gonzalez"
+          }
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Filter pending orders over $500 from the dashboard",
+    "userMessage": "Show me the pending orders over $500.",
+    "maxDurationMs": 300000,
+    "assertions": [
+      {
+        "type": "dom",
+        "selector": "#react-admin-title",
+        "expect": {
+          "text": "Orders"
+        }
+      },
+      {
+        "type": "dom",
+        "selector": ".MuiTablePagination-displayedRows",
+        "expect": {
+          "text": {
+            "$pattern": "of 2$"
+          }
+        }
+      }
+    ],
+    "successCriteria": "Starting on the dashboard, the agent opened the order list filtered on screen to pending orders (status ordered) with a total of $500 or more, and reported the two matching orders (references LQZCW3DB and RIEVNTO4, totals $504.96 and $763.31). Presenting an order under $500, or of another status, as a match is not success."
+  }
+]

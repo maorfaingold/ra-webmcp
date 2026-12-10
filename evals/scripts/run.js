@@ -72,8 +72,10 @@ for (const layout of layouts) {
     console.log(`\n=== ${mode} · ${layout} · ${suite} (${url})`);
     const { code, output } = await run(bin, [...args, '--chrome-channel', chromeChannel]);
     // webmcp-evals only counts a string `error` as a failed call; ra-webmcp
-    // returns { error: { code, message } }, so smoke checks for it here.
-    const toolErrors = mode === 'smoke' ? output.match(/PASS: Output: \{"error":\{[^\n]*/g) : null;
+    // returns { error: { code, message } }, also nested (the open tool reports
+    // a page tool's error under list or form), so smoke checks for it here.
+    const toolErrors =
+      mode === 'smoke' ? output.match(/PASS: Output: [^\n]*"error":\{"code"[^\n]*/g) : null;
     if (toolErrors) for (const line of toolErrors) console.log(`  tool error: ${line.slice(14)}`);
     results.push({ layout, suite, ok: code === 0 && !toolErrors });
   }

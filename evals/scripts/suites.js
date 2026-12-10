@@ -12,6 +12,9 @@ export const SUITES = {
   'customers-list': '/customers',
   'invoices-list': '/invoices',
   'customer-edit': '/customers/478',
+  // Cases that start elsewhere and must open another page and act on it in one reply.
+  dashboard: '/',
+  'order-edit': '/orders/343',
 };
 
 export const LAYOUTS = ['per-resource', 'generic'];
