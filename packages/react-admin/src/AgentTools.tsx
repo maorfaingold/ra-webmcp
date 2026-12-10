@@ -18,10 +18,18 @@ import {
   resolveSensitiveMatcher,
   type AgentToolsConfig,
 } from './config.js';
-import { hasUnsavedChanges, publishAgentConfig, withdrawAgentConfig } from './configStore.js';
+import {
+  hasUnsavedChanges,
+  publishAgentConfig,
+  waitForPageTools,
+  withdrawAgentConfig,
+} from './configStore.js';
 import { combineResourceTools, type ResourceTools } from './genericTools.js';
 import { prepareResourceTools, type PreparedTool, type ResourceToolDeps } from './resourceTools.js';
 import { canAccessWith, reportProblem, resourceLabel } from './shared.js';
+
+/** How long the open tool waits for a page's tools to apply filters or values. */
+const PAGE_TOOLS_WAIT_MS = 5_000;
 
 export interface AgentToolsProps {
   config: AgentToolsConfig;
@@ -72,6 +80,8 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
       createPath: (params) => latest.current.createPath(params),
       hasUnsavedChanges,
       currentPath: () => latest.current.location.pathname,
+      waitForPageTools: (matches, callSignal) =>
+        waitForPageTools(matches, PAGE_TOOLS_WAIT_MS, callSignal),
     };
 
     const register = async () => {

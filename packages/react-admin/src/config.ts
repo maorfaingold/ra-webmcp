@@ -31,7 +31,8 @@ export interface AgentResourceConfig {
   filters?: Record<string, JsonSchema>;
   /**
    * Whether records may contain text written by users or third parties.
-   * Default `true`, which sets `untrustedContentHint` on search and get.
+   * Default `true`, which sets `untrustedContentHint` on the tools that return
+   * records or form values (search, get, open, list tools and form_fill).
    */
   untrustedContent?: boolean;
   /** Overrides `maxRows` for this resource. */

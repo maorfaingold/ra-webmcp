@@ -59,10 +59,10 @@ function combineVerb(
     ([name, { prepared }]) =>
       `\n- resource "${name}": ${renameTools(prepared.tool.description, prefixes)}`,
   );
-  const first = [...entries.values()][0]!.prepared.tool;
-  const untrusted = [...entries.values()].some(
-    ({ prepared }) => prepared.tool.annotations?.untrustedContentHint === true,
-  );
+  // The combined tool is read-only only if it is for every resource (open can fill forms).
+  const annotations = [...entries.values()].map(({ prepared }) => prepared.tool.annotations ?? {});
+  const readOnly = annotations.every((item) => item.readOnlyHint === true);
+  const untrusted = annotations.some((item) => item.untrustedContentHint === true);
 
   const tool: ToolDefinition<Record<string, unknown> & { resource: string }> = {
     name: `records_${verb}`,
@@ -72,7 +72,10 @@ function combineVerb(
       `Pass resource, then the arguments that resource takes, as described below.` +
       perResource.join(''),
     inputSchema: mergeSchemas(names, schemas),
-    annotations: { ...first.annotations, ...(untrusted ? { untrustedContentHint: true } : {}) },
+    annotations: {
+      ...(readOnly ? { readOnlyHint: true } : {}),
+      ...(untrusted ? { untrustedContentHint: true } : {}),
+    },
     execute: async ({ resource, ...rest }, context) => {
       const entry = entries.get(resource);
       if (!entry) {

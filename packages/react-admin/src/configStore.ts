@@ -1,6 +1,8 @@
+import type { Identifier } from 'ra-core';
 import { useSyncExternalStore } from 'react';
 
 import { configKey, type AgentToolsConfig } from './config.js';
+import type { PreparedTool } from './resourceTools.js';
 
 /**
  * The config of the mounted `<AgentTools>`, shared with page tools
@@ -72,4 +74,77 @@ export function setFormDirty(token: symbol, dirty: boolean): void {
 /** Whether a form on screen has unsaved changes. */
 export function hasUnsavedChanges(): boolean {
   return dirtyForms.size > 0;
+}
+
+/**
+ * Page tools on screen (`<AgentListTools>`, `<AgentFormTools>`), so the open
+ * tool can use them right after it navigates: an agent may not see tools a
+ * navigation registers until its next turn.
+ */
+export interface PageTools {
+  resource: string;
+  page: 'list' | 'create' | 'edit';
+  /** The record of an edit form. */
+  id?: Identifier;
+  tools: readonly PreparedTool[];
+}
+
+const pageTools = new Set<PageTools>();
+const pageToolsListeners = new Set<() => void>();
+
+/** Publishes page tools; returns the function that withdraws them. */
+export function publishPageTools(entry: PageTools): () => void {
+  pageTools.add(entry);
+  for (const listener of [...pageToolsListeners]) listener();
+  return () => {
+    pageTools.delete(entry);
+  };
+}
+
+/** The page tools on screen that match `matches`. */
+export function findPageTools(matches: (entry: PageTools) => boolean): PageTools | undefined {
+  return [...pageTools].find(matches);
+}
+
+/**
+ * Resolves with the page tools that match, as soon as they're published, or
+ * with undefined after `timeoutMs`. Rejects if `signal` aborts.
+ */
+export function waitForPageTools(
+  matches: (entry: PageTools) => boolean,
+  timeoutMs: number,
+  signal: AbortSignal,
+): Promise<PageTools | undefined> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason as Error);
+      return;
+    }
+    const found = findPageTools(matches);
+    if (found) {
+      resolve(found);
+      return;
+    }
+    const cleanup = () => {
+      pageToolsListeners.delete(check);
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
+    };
+    const check = () => {
+      const entry = findPageTools(matches);
+      if (!entry) return;
+      cleanup();
+      resolve(entry);
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(signal.reason as Error);
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve(undefined);
+    }, timeoutMs);
+    pageToolsListeners.add(check);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
 }

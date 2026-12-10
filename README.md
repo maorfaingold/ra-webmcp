@@ -46,7 +46,8 @@ export const AppLayout = ({ children }) => (
 
 It registers three tools for the listed resources the user may access: `records_search` (filter,
 sort and page records), `records_get` (one record by id) and `records_open` (navigate to a list,
-show, edit or create page), each with a `resource` argument. Field types and filters are inferred
+show, edit or create page, and optionally filter that list or fill that form through the page's
+own tools), each with a `resource` argument. Field types and filters are inferred
 from a sample of records. With `toolLayout: 'per-resource'` you get `{resource}_search`,
 `{resource}_get` and `{resource}_open` for each resource instead: stricter schemas, but a longer
 tool list. In our evals both layouts were equally reliable, and the generic one used about half the

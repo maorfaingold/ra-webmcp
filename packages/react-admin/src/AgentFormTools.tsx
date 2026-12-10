@@ -16,7 +16,12 @@ import {
 } from 'react-hook-form';
 
 import { resolveMaxBytes, resolveResources, resolveSensitiveMatcher } from './config.js';
-import { getAgentConfig, setFormDirty, useAgentConfigVersion } from './configStore.js';
+import {
+  getAgentConfig,
+  publishPageTools,
+  setFormDirty,
+  useAgentConfigVersion,
+} from './configStore.js';
 import { discoverFormFields, isInputVisible } from './formFields.js';
 import { prepareFormTools, type FormToolDeps } from './formTools.js';
 import { canAccessWith, reportProblem, resourceLabel } from './shared.js';
@@ -147,6 +152,14 @@ export const AgentFormTools = (): ReactElement => {
           if (!signal.aborted) reportProblem(error);
         });
       }
+      // For the open tool, which can fill this form right after opening it.
+      const withdraw = publishPageTools({
+        resource,
+        page: mode,
+        ...(mode === 'edit' && recordId !== undefined && recordId !== null ? { id: recordId } : {}),
+        tools,
+      });
+      signal.addEventListener('abort', withdraw, { once: true });
     };
     register().catch((error: unknown) => {
       if (!signal.aborted) reportProblem(error);

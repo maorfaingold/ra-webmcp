@@ -4,6 +4,7 @@ import {
   listResult,
   toolAnnotations,
   ToolError,
+  type JsonObject,
   type JsonSchema,
   type SensitiveFieldsOption,
   type ToolDefinition,
@@ -19,7 +20,8 @@ import type {
 } from 'ra-core';
 
 import type { ResolvedResourceConfig } from './config.js';
-import { pickFields, untrustedNote as sharedUntrustedNote } from './shared.js';
+import type { PageTools } from './configStore.js';
+import { pickFields, runPreparedTool, untrustedNote as sharedUntrustedNote } from './shared.js';
 import {
   buildFilterSchema,
   describeField,
@@ -47,6 +49,14 @@ export interface ResourceToolDeps {
   hasUnsavedChanges: () => boolean;
   /** The path of the page on screen, to tell when the agent opens it again. */
   currentPath: () => string;
+  /**
+   * Resolves with the page tools on screen that match, once they're published
+   * (the page has rendered), or undefined if they don't appear in time.
+   */
+  waitForPageTools: (
+    matches: (entry: PageTools) => boolean,
+    signal: AbortSignal,
+  ) => Promise<PageTools | undefined>;
 }
 
 export interface ResourceToolOptions {
@@ -342,6 +352,9 @@ function getTool(
 interface OpenInput {
   page: PageAction;
   id?: Identifier;
+  filter?: Record<string, unknown>;
+  sort?: { field: string; order?: 'ASC' | 'DESC' };
+  values?: Record<string, unknown>;
 }
 
 function openTool(
@@ -357,6 +370,39 @@ function openTool(
     edit: 'edit (needs id)',
     create: 'create',
   };
+  const canDriveList = pages.includes('list');
+  const formPages = pages.filter((page) => page === 'create' || page === 'edit');
+  const canFill =
+    (resource.write === 'fill' || resource.write === 'submit') && formPages.length > 0;
+
+  const properties: Record<string, JsonSchema> = {
+    page: { type: 'string', enum: pages },
+    id: idSchema(idType),
+  };
+  if (canDriveList) {
+    properties.filter = {
+      type: 'object',
+      description:
+        "list page only: filters to apply to the list once it's open, by filter key, as list_filter takes them; they replace the list's current filters",
+    };
+    properties.sort = {
+      type: 'object',
+      properties: {
+        field: { type: 'string' },
+        order: { type: 'string', enum: ['ASC', 'DESC'] },
+      },
+      required: ['field'],
+      additionalProperties: false,
+      description: "list page only: the sort to apply once it's open, as list_sort takes it",
+    };
+  }
+  if (canFill) {
+    properties.values = {
+      type: 'object',
+      description: `${formPages.join(' or ')} page only: values to fill the form with once it's open, by input name, as form_fill takes them. Nothing is saved`,
+    };
+  }
+
   const tool: ToolDefinition<OpenInput> = {
     name: `${resource.toolPrefix}_open`,
     title: `Open ${options.label}`,
@@ -365,15 +411,26 @@ function openTool(
       `${pages.map((page) => pageNames[page]).join(', ')}. ` +
       `Changes only what's on screen; it saves nothing. Returns the path opened, with alreadyOpen: true ` +
       `when that page was already on screen (nothing changes then). ` +
-      `Refuses while a form on screen has unsaved changes: ask the user to save or discard them first.`,
+      (canDriveList
+        ? `With filter or sort, it also filters or sorts the list once it's open and returns the visible page under list. `
+        : '') +
+      (canFill
+        ? `With values, it also fills the form once it's open and returns form_fill's result under form; the user still reviews the form and clicks Save. `
+        : '') +
+      `Refuses while a form on screen has unsaved changes: ask the user to save or discard them first.` +
+      (canDriveList || canFill ? untrustedNote(options) : ''),
     inputSchema: {
       type: 'object',
-      properties: { page: { type: 'string', enum: pages }, id: idSchema(idType) },
+      properties,
       required: ['page'],
       additionalProperties: false,
     },
-    annotations: toolAnnotations({ kind: 'navigate' }),
-    execute: async (input, { signal }) => {
+    annotations: toolAnnotations({
+      kind: canFill ? 'fill' : 'navigate',
+      untrustedContent: (canDriveList || canFill) && resource.untrustedContent,
+    }),
+    execute: async (input, context) => {
+      const { signal } = context;
       const needsId = input.page === 'show' || input.page === 'edit';
       if (needsId && input.id === undefined) {
         throw new ToolError(
@@ -381,25 +438,78 @@ function openTool(
           `Invalid input: /id: is required for the ${input.page} page`,
         );
       }
+      if ((input.filter !== undefined || input.sort !== undefined) && input.page !== 'list') {
+        throw new ToolError(
+          'invalid_input',
+          'Invalid input: filter and sort are only for the list page',
+        );
+      }
+      if (input.values !== undefined && input.page !== 'create' && input.page !== 'edit') {
+        throw new ToolError(
+          'invalid_input',
+          'Invalid input: values are only for the create and edit pages',
+        );
+      }
       if (!(await deps.canAccess({ action: input.page, resource: resource.name, signal }))) {
         throw new ToolError('forbidden', `The current user may not open the ${input.page} page.`);
       }
+      const id = needsId && input.id !== undefined ? coerceId(input.id, idType) : undefined;
       const path = deps.createPath({
         resource: resource.name,
         type: input.page,
-        ...(needsId && input.id !== undefined ? { id: coerceId(input.id, idType) } : {}),
+        ...(id !== undefined ? { id } : {}),
       });
-      if (samePath(path, deps.currentPath())) {
-        return { opened: input.page, path, alreadyOpen: true };
+      const alreadyOpen = samePath(path, deps.currentPath());
+      if (!alreadyOpen) {
+        if (deps.hasUnsavedChanges()) {
+          throw new ToolError(
+            'unsaved_changes',
+            'The form on screen has unsaved changes. Ask the user to save or discard them before opening another page.',
+          );
+        }
+        deps.navigate(path);
       }
-      if (deps.hasUnsavedChanges()) {
-        throw new ToolError(
-          'unsaved_changes',
-          'The form on screen has unsaved changes. Ask the user to save or discard them before opening another page.',
-        );
+      const opened: JsonObject = {
+        opened: input.page,
+        path,
+        ...(alreadyOpen ? { alreadyOpen: true } : {}),
+      };
+
+      const followUps = pageFollowUps(input);
+      if (followUps.length === 0) return opened;
+      const key = input.page === 'list' ? 'list' : 'form';
+      const page = await deps.waitForPageTools(
+        (entry) =>
+          entry.resource === resource.name &&
+          entry.page === input.page &&
+          (id === undefined || String(entry.id) === String(id)),
+        signal,
+      );
+      if (!page) {
+        const what = key === 'list' ? 'filters and sort' : 'values';
+        return {
+          ...opened,
+          [key]: {
+            error: {
+              code: 'unavailable',
+              message: `The page opened, but it has no agent tools for its ${key}, so the ${what} weren't applied.`,
+            },
+          },
+        };
       }
-      deps.navigate(path);
-      return { opened: input.page, path };
+      let outcome: unknown;
+      for (const { tool: name, input: toolInput } of followUps) {
+        const prepared = page.tools.find((item) => item.tool.name === name);
+        if (!prepared) {
+          outcome = {
+            error: { code: 'unavailable', message: `The page opened, but it has no ${name} tool.` },
+          };
+          break;
+        }
+        outcome = await runPreparedTool(prepared, toolInput, context);
+        if (isErrorResult(outcome)) break;
+      }
+      return fitResult(opened, key, outcome as JsonObject, options.maxBytes);
     },
   };
   return {
@@ -407,6 +517,52 @@ function openTool(
     // execute checks the requested page itself, since this check can't see the input.
     checkAccess: () => Promise.resolve(true),
   };
+}
+
+/** The page tool calls that apply `filter`, `sort` and `values` once the page is open. */
+function pageFollowUps(input: OpenInput): { tool: string; input: Record<string, unknown> }[] {
+  const calls: { tool: string; input: Record<string, unknown> }[] = [];
+  if (input.filter !== undefined) {
+    calls.push({ tool: 'list_filter', input: { clear: true, set: input.filter } });
+  }
+  if (input.sort !== undefined) calls.push({ tool: 'list_sort', input: input.sort });
+  if (input.values !== undefined)
+    calls.push({ tool: 'form_fill', input: { values: input.values } });
+  return calls;
+}
+
+/**
+ * The opened page with the page tool's result under `key`, within `maxBytes`:
+ * page tools fill their own byte budget, so rows (lists) or values (forms)
+ * are dropped to make room for the opened page's fields.
+ */
+function fitResult(
+  opened: JsonObject,
+  key: string,
+  outcome: JsonObject,
+  maxBytes: number,
+): JsonObject {
+  let nested = outcome;
+  const build = (): JsonObject => ({ ...opened, [key]: nested });
+  if (byteLength(build()) <= maxBytes) return build();
+  if (Array.isArray(nested.data)) {
+    const data = [...nested.data];
+    while (data.length > 0 && byteLength(build()) > maxBytes) {
+      data.pop();
+      nested = { ...nested, data, returned: data.length, hasMore: true, truncated: 'maxBytes' };
+    }
+    if (byteLength(build()) <= maxBytes) return build();
+  }
+  if ('values' in nested) {
+    const { values: _values, ...rest } = nested;
+    nested = { ...rest, truncated: 'maxBytes' };
+    if (byteLength(build()) <= maxBytes) return build();
+  }
+  return { ...opened, [key]: { applied: true, truncated: 'maxBytes' } };
+}
+
+function isErrorResult(value: unknown): boolean {
+  return value !== null && typeof value === 'object' && 'error' in value;
 }
 
 function samePath(a: string, b: string): boolean {

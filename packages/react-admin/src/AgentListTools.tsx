@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { resolveMaxBytes, resolveResources, resolveSensitiveMatcher } from './config.js';
-import { getAgentConfig, useAgentConfigVersion } from './configStore.js';
+import { getAgentConfig, publishPageTools, useAgentConfigVersion } from './configStore.js';
 import { inferFields } from './fields.js';
 import { baseFieldName, describeFilterInputs } from './listFilters.js';
 import { prepareListTools, type ListToolDeps, type ListView } from './listTools.js';
@@ -145,6 +145,9 @@ export const AgentListTools = ({
           if (!signal.aborted) reportProblem(error);
         });
       }
+      // For the open tool, which can filter and sort this list right after opening it.
+      const withdraw = publishPageTools({ resource, page: 'list', tools });
+      signal.addEventListener('abort', withdraw, { once: true });
     };
     register().catch((error: unknown) => {
       if (!signal.aborted) reportProblem(error);

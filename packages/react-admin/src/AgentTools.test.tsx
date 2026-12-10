@@ -254,8 +254,13 @@ describe('AgentTools: schemas and metadata', () => {
       readOnlyHint: true,
       untrustedContentHint: true,
     });
-    expect(modelContext.tools.get('orders_open')?.annotations).toEqual({ readOnlyHint: true });
+    // open can return the list's rows once it filters the list.
+    expect(modelContext.tools.get('orders_open')?.annotations).toEqual({
+      readOnlyHint: true,
+      untrustedContentHint: true,
+    });
     expect(modelContext.tools.get('invoices_search')?.annotations).toEqual({ readOnlyHint: true });
+    expect(modelContext.tools.get('invoices_open')?.annotations).toEqual({ readOnlyHint: true });
   });
 
   it('never passes exposedTo unless configured', async () => {
