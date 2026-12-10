@@ -6,7 +6,7 @@ The full design is in `docs/design.md`. Read the relevant section before any arc
 
 ## Status
 
-Week 1 of a 4-week MVP. The plan is in `docs/design.md`, section "MVP scope and demo".
+Weeks 1–3 of the 4-week MVP are done; week 4 is next. The plan is in `docs/design.md`, section "MVP scope and demo".
 
 - Week 1: core registry, resource tools (`search`, `get`, `open`), field inference
 - Week 2: page tools (`list_filter`, `list_sort`, `list_page`, `list_select`, `form_fill`)
@@ -44,7 +44,7 @@ Run from the repo root:
 - Lint: `pnpm lint` (ESLint, then `prettier --check`)
 - Format: `pnpm format`
 - Run the demo: `pnpm dev` (Vite on http://localhost:5173)
-- Evals: `pnpm --filter demo build:evals && pnpm --filter demo preview:evals` (port 5174), then `pnpm --filter evals smoke` (no API key) or `pnpm --filter evals simulate --model <provider:model>`
+- Evals: `pnpm --filter demo build:evals && pnpm --filter demo preview:evals` (port 5174), then `pnpm --filter evals smoke` (no model), `pnpm --filter evals claude --model sonnet` (agent runs through `claude -p` on a Claude subscription, no API key) or `pnpm --filter evals simulate --model <provider:model>` (needs a provider API key). `pnpm --filter evals summarize` tabulates the reports.
 - One package only: `pnpm --filter ra-webmcp test`, `pnpm --filter @ra-webmcp/core build`
 
 Toolchain notes:
