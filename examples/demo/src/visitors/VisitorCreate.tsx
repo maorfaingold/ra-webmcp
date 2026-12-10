@@ -54,8 +54,9 @@ const VisitorCreate = () => (
         <SimpleForm
             sx={{ maxWidth: 500 }}
             // Here for the GQL provider
+            // ra-webmcp change: no birthday default, so a customer an agent
+            // fills from a signature isn't saved with today's date as birthday.
             defaultValues={{
-                birthday: new Date(),
                 first_seen: new Date(),
                 last_seen: new Date(),
                 has_ordered: false,
