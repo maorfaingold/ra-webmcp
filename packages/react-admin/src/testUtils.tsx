@@ -2,6 +2,7 @@ import { createFakeModelContext, type FakeModelContext } from '@ra-webmcp/core/t
 import { act, render } from '@testing-library/react';
 import {
   CoreAdminContext,
+  memoryStore,
   ResourceDefinitionContextProvider,
   TestMemoryRouter,
   type AuthProvider,
@@ -121,12 +122,16 @@ interface HarnessOptions {
 /** Renders children inside react-admin's contexts and a memory router; tracks the location. */
 export function renderInAdmin(children: ReactNode, options: HarnessOptions) {
   const location = { pathname: options.initialPath ?? '/' };
+  const store = memoryStore();
   const wrap = (node: ReactNode) => (
     <TestMemoryRouter
       initialEntries={[options.initialPath ?? '/']}
       locationCallback={(l) => (location.pathname = l.pathname)}
     >
       <CoreAdminContext
+        // Each render gets its own store: the default localStorage store
+        // would carry state (the locale, say) into later tests.
+        store={store}
         dataProvider={options.dataProvider}
         {...(options.authProvider ? { authProvider: options.authProvider } : {})}
         {...(options.i18nProvider ? { i18nProvider: options.i18nProvider } : {})}
