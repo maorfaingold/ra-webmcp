@@ -16,7 +16,7 @@ import type { ResolvedResourceConfig } from './config.js';
 import { describeField, isScalarField, type FieldInfo } from './fields.js';
 import type { ListFilterKey } from './listFilters.js';
 import type { CanAccess, PreparedTool } from './resourceTools.js';
-import { pickFields, untrustedNote } from './shared.js';
+import { pickFields, untrustedNote, withoutEmbeddedRecords } from './shared.js';
 
 /** The parts of react-admin's list context that list tools read and drive. */
 export interface ListView {
@@ -125,7 +125,9 @@ function visiblePage(options: ListToolOptions, list: ListView, stillLoading: boo
   // A long filter value (a pasted search text) must not crowd out the rows or the byte cap.
   const extras =
     byteLength(withFilter) <= options.maxBytes / 2 ? withFilter : { ...base, filterOmitted: true };
-  const rows = (list.data ?? []).map((record) => pickFields(record, options.resource.fields));
+  const rows = (list.data ?? []).map((record) =>
+    withoutEmbeddedRecords(pickFields(record, options.resource.fields)),
+  );
   const result = listResult(rows, {
     offset: (list.page - 1) * list.perPage,
     maxRows: options.resource.maxRows,

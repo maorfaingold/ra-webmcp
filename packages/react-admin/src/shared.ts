@@ -17,6 +17,28 @@ export function pickFields(
 }
 
 /**
+ * Leaves out embedded related records: a field holding an object with an `id`
+ * when the record also has the matching `{field}_id`, as lists that embed
+ * relations (`queryOptions.meta.embed`) return them. They multiply the size of
+ * every row, and the agent can fetch the related record by its id.
+ */
+export function withoutEmbeddedRecords(record: Record<string, unknown>): Record<string, unknown> {
+  let result: Record<string, unknown> | undefined;
+  for (const [key, value] of Object.entries(record)) {
+    const embedded =
+      value !== null &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      'id' in value &&
+      Object.hasOwn(record, `${key}_id`);
+    if (!embedded) continue;
+    result ??= { ...record };
+    delete result[key];
+  }
+  return result ?? record;
+}
+
+/**
  * `authProvider.canAccess`, or react-admin's behavior when there is none: allow.
  * A check that fails refuses with an `unavailable` `ToolError`, which the
  * agent can read; the auth provider's message isn't passed on.

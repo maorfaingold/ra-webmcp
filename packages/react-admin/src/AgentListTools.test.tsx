@@ -67,6 +67,9 @@ const orders: RaRecord[] = Array.from({ length: 30 }, (_, index) => ({
   date: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
   card_number: `4111-${index}`,
   notes: `Note ${index + 1}`,
+  // An embedded related record, as lists with queryOptions.meta.embed get it.
+  customer: { id: (index % 10) + 1, email: `customer${(index % 10) + 1}@example.com` },
+  shipping: { city: 'Paris' },
 }));
 
 const definitions: ResourceDefinitions = {
@@ -353,6 +356,15 @@ describe('AgentListTools: driving the list', () => {
     await modelContext.call('list_filter', { clear: true, set: { status: 'cancelled' } });
     expect(list?.filterValues).toEqual({ status: 'cancelled' });
     expect(modelContext.tools.get('list_filter')?.description).toMatch(/default/);
+  });
+
+  it('leaves embedded related records out of the rows, keeping their ids', async () => {
+    setup();
+    await listToolsRegistered();
+    const page = (await modelContext.call('list_page', {})) as { data: Record<string, unknown>[] };
+    expect(page.data[0]).not.toHaveProperty('customer');
+    expect(page.data[0]).toMatchObject({ customer_id: 1, shipping: { city: 'Paris' } });
+    expect(JSON.stringify(page)).not.toContain('@example.com');
   });
 
   it('list_filter rejects unknown keys and empty calls', async () => {
