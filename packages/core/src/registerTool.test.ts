@@ -276,6 +276,28 @@ describe('registerTool', () => {
       );
     });
 
+    it('takes the resource from the input when resource is a function', async () => {
+      const context = createFakeModelContext();
+      const events: ToolCallEvent[] = [];
+      const tool = echoTool({ inputSchema: { type: 'object' } });
+      await registerTool(context, tool, {
+        resource: (input) => {
+          const value = (input as { resource?: unknown }).resource;
+          if (value === 'boom') throw new Error('no');
+          return typeof value === 'string' ? value : undefined;
+        },
+        onToolCall: (event) => {
+          events.push(event);
+        },
+      }).ready;
+      await context.call(tool.name, { resource: 'customers' });
+      await context.call(tool.name, {});
+      await context.call(tool.name, { resource: 'boom' });
+      expect(events.map((event) => event.resource)).toEqual(['customers', undefined, undefined]);
+      expect(events.map((event) => event.ok)).toEqual([true, true, true]);
+      expect(Object.keys(events[1] ?? {})).not.toContain('resource');
+    });
+
     it('gives equal inputs the same hash whatever their key order', async () => {
       const tool = echoTool({ inputSchema: { type: 'object' } });
       const [a] = await callAndCollect(tool, { id: 1, b: 2 });

@@ -45,8 +45,12 @@ export interface RegisterToolOptions {
   checkAccess?: (context: ToolExecuteContext) => boolean | Promise<boolean>;
   /** Receives one event per call, without the raw input. */
   onToolCall?: OnToolCall;
-  /** Included in `onToolCall` events. */
-  resource?: string;
+  /**
+   * Included in `onToolCall` events: a resource name, or a function that reads
+   * it from the call's input (for a tool that serves several resources). A
+   * function that throws or returns `undefined` leaves the field out.
+   */
+  resource?: string | ((input: unknown) => string | undefined);
   /** Also unregisters the tool when this signal aborts. */
   signal?: AbortSignal;
   /**
@@ -99,11 +103,12 @@ export function registerTool<TInput = Record<string, unknown>>(
     const inputHash = options.onToolCall
       ? hashInput(input).catch(() => 'unavailable')
       : Promise.resolve('');
+    const resource = options.onToolCall ? resolveResource(options.resource, input) : undefined;
     const finish = async (ok: boolean, errorCode?: ToolCallEvent['errorCode']) => {
       if (!options.onToolCall) return;
       const event: ToolCallEvent = {
         tool: tool.name,
-        ...(options.resource !== undefined ? { resource: options.resource } : {}),
+        ...(resource !== undefined ? { resource } : {}),
         inputHash: await inputHash,
         ok,
         ...(errorCode !== undefined ? { errorCode } : {}),
@@ -183,4 +188,17 @@ async function runAccessCheck(
 
 function now(): number {
   return typeof performance === 'undefined' ? Date.now() : performance.now();
+}
+
+function resolveResource(
+  resource: RegisterToolOptions['resource'],
+  input: unknown,
+): string | undefined {
+  if (typeof resource !== 'function') return resource;
+  try {
+    const value = resource(input);
+    return typeof value === 'string' ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }
