@@ -347,6 +347,22 @@ describe('AgentTools: happy path', () => {
     });
   });
 
+  it('does not navigate again to the page already on screen', async () => {
+    const { location } = setup();
+    await toolsRegistered(ALL_TOOLS);
+    await expect(modelContext.call('orders_open', { page: 'show', id: 3 })).resolves.toEqual({
+      opened: 'show',
+      path: '/orders/3/show',
+    });
+    await waitFor(() => expect(location.pathname).toBe('/orders/3/show'));
+    await expect(modelContext.call('orders_open', { page: 'show', id: '3' })).resolves.toEqual({
+      opened: 'show',
+      path: '/orders/3/show',
+      alreadyOpen: true,
+    });
+    expect(modelContext.tools.get('orders_open')?.description).toMatch(/already on screen/);
+  });
+
   it('rejects unknown filters and out-of-range paging', async () => {
     const { getList } = setup();
     await toolsRegistered(ALL_TOOLS);

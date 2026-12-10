@@ -4,6 +4,7 @@ import {
   useCreatePath,
   useDataProvider,
   useGetResourceLabel,
+  useLocation,
   useNavigate,
   useResourceDefinitions,
   type ResourceDefinition,
@@ -42,14 +43,15 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
   const dataProvider = useDataProvider();
   const authProvider = useAuthProvider();
   const navigate = useNavigate();
+  const location = useLocation();
   const createPath = useCreatePath();
   const getResourceLabel = useGetResourceLabel();
 
   // Values that may change identity on every render are read through a ref,
   // so they don't re-register tools.
-  const latest = useRef({ config, navigate, createPath, getResourceLabel, definitions });
+  const latest = useRef({ config, navigate, createPath, getResourceLabel, definitions, location });
   useLayoutEffect(() => {
-    latest.current = { config, navigate, createPath, getResourceLabel, definitions };
+    latest.current = { config, navigate, createPath, getResourceLabel, definitions, location };
     // Shared with page tools; subscribers are only notified when the config's data changes.
     publishAgentConfig(config);
   });
@@ -69,6 +71,7 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
       navigate: (path) => latest.current.navigate(path),
       createPath: (params) => latest.current.createPath(params),
       hasUnsavedChanges,
+      currentPath: () => latest.current.location.pathname,
     };
 
     const register = async () => {

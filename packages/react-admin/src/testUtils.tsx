@@ -112,13 +112,18 @@ interface HarnessOptions {
   dataProvider: DataProvider;
   authProvider?: AuthProvider;
   definitions: ResourceDefinitions;
+  /** Where the router starts. Default `/`. */
+  initialPath?: string;
 }
 
 /** Renders children inside react-admin's contexts and a memory router; tracks the location. */
 export function renderInAdmin(children: ReactNode, options: HarnessOptions) {
-  const location = { pathname: '/' };
+  const location = { pathname: options.initialPath ?? '/' };
   const wrap = (node: ReactNode) => (
-    <TestMemoryRouter locationCallback={(l) => (location.pathname = l.pathname)}>
+    <TestMemoryRouter
+      initialEntries={[options.initialPath ?? '/']}
+      locationCallback={(l) => (location.pathname = l.pathname)}
+    >
       <CoreAdminContext
         dataProvider={options.dataProvider}
         {...(options.authProvider ? { authProvider: options.authProvider } : {})}

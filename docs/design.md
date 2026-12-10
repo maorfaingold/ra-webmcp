@@ -74,7 +74,7 @@ Tools come in two layers. Resource tools exist whenever the user may access a re
 | --- | --- | --- | --- | --- |
 | `records_search` | A listed resource has a list view | Query one resource's records by filter, sort and page; returns compact rows and a total | `dataProvider.getList`, fields inferred from records | Read-only |
 | `records_get` | A listed resource has a show or edit view | Fetch one record by resource and id | `dataProvider.getOne` | Read-only |
-| `records_open` | Always | Navigate to a resource's list, show, edit or create page; refuses while a form with `AgentFormTools` has unsaved changes | `useCreatePath` + router | Read-only |
+| `records_open` | Always | Navigate to a resource's list, show, edit or create page; returns `alreadyOpen: true` without navigating when that page is on screen; refuses while a form with `AgentFormTools` has unsaved changes | `useCreatePath` + router | Read-only |
 | `list_filter` | A list is on screen | Apply the list's own filter inputs to the visible list | `ListContext.setFilters`, `FilterContext` | Read-only |
 | `list_sort`, `list_page` | A list is on screen | Sort or paginate the visible list | `setSort`, `setPage`, `setPerPage` | Read-only |
 | `list_select` | A list is on screen | Select rows by id, ready for a bulk action the user runs | `onSelect` | Read-only |

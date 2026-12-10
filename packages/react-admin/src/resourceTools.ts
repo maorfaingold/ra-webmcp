@@ -45,6 +45,8 @@ export interface ResourceToolDeps {
   createPath: (params: CreatePathParams) => string;
   /** Whether a form on screen has unsaved changes, which navigating would discard. */
   hasUnsavedChanges: () => boolean;
+  /** The path of the page on screen, to tell when the agent opens it again. */
+  currentPath: () => string;
 }
 
 export interface ResourceToolOptions {
@@ -361,7 +363,8 @@ function openTool(
     description:
       `Open a page of ${about(options)} in the app, so the user sees it: ` +
       `${pages.map((page) => pageNames[page]).join(', ')}. ` +
-      `Changes only what's on screen; it saves nothing. Returns the path opened. ` +
+      `Changes only what's on screen; it saves nothing. Returns the path opened, with alreadyOpen: true ` +
+      `when that page was already on screen (nothing changes then). ` +
       `Refuses while a form on screen has unsaved changes: ask the user to save or discard them first.`,
     inputSchema: {
       type: 'object',
@@ -381,17 +384,20 @@ function openTool(
       if (!(await deps.canAccess({ action: input.page, resource: resource.name, signal }))) {
         throw new ToolError('forbidden', `The current user may not open the ${input.page} page.`);
       }
+      const path = deps.createPath({
+        resource: resource.name,
+        type: input.page,
+        ...(needsId && input.id !== undefined ? { id: coerceId(input.id, idType) } : {}),
+      });
+      if (samePath(path, deps.currentPath())) {
+        return { opened: input.page, path, alreadyOpen: true };
+      }
       if (deps.hasUnsavedChanges()) {
         throw new ToolError(
           'unsaved_changes',
           'The form on screen has unsaved changes. Ask the user to save or discard them before opening another page.',
         );
       }
-      const path = deps.createPath({
-        resource: resource.name,
-        type: input.page,
-        ...(needsId && input.id !== undefined ? { id: coerceId(input.id, idType) } : {}),
-      });
       deps.navigate(path);
       return { opened: input.page, path };
     },
@@ -401,4 +407,9 @@ function openTool(
     // execute checks the requested page itself, since this check can't see the input.
     checkAccess: () => Promise.resolve(true),
   };
+}
+
+function samePath(a: string, b: string): boolean {
+  const normalize = (path: string) => path.split(/[?#]/)[0]!.replace(/\/+$/, '') || '/';
+  return normalize(a) === normalize(b);
 }

@@ -153,6 +153,7 @@ function setup(
     record?: RaRecord | null;
     withTools?: boolean;
     extraInputs?: ReactNode;
+    initialPath?: string;
   } = {},
 ) {
   const data = createFakeDataProvider({ customers: [customer], orders: [] });
@@ -191,6 +192,7 @@ function setup(
     dataProvider: data.dataProvider,
     authProvider: auth.authProvider,
     definitions,
+    ...(options.initialPath ? { initialPath: options.initialPath } : {}),
   });
   return {
     ...data,
@@ -506,6 +508,18 @@ describe('AgentFormTools: unsaved changes', () => {
     ).resolves.toMatchObject({
       opened: 'list',
     });
+  });
+
+  it('reports the page already on screen instead of refusing, and keeps the changes', async () => {
+    setup({ initialPath: '/customers/7' });
+    await formFillRegistered();
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_open'));
+    await modelContext.call('form_fill', { values: { first_name: 'Grace' } });
+    await waitFor(() => expect(formState?.isDirty).toBe(true));
+    await expect(
+      modelContext.call('records_open', { resource: 'customers', page: 'edit', id: 7 }),
+    ).resolves.toEqual({ opened: 'edit', path: '/customers/7', alreadyOpen: true });
+    expect(form?.getValues('first_name')).toBe('Grace');
   });
 
   it('says so in the open tool’s description', async () => {
