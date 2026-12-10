@@ -9,9 +9,10 @@ import {
 import type { PreparedTool } from './resourceTools.js';
 
 /**
- * EXPERIMENTAL, for the week 3 evals on tool naming: turns per-resource tools
- * (`orders_search`, `customers_search`) into one tool per verb with a
- * `resource` argument (`records_search`). Removed once the evals decide.
+ * The default tool layout: turns per-resource tools (`orders_search`,
+ * `customers_search`) into one tool per verb with a `resource` argument
+ * (`records_search`). The evals in /evals found both layouts equally reliable,
+ * and this one about half as costly in agent input tokens.
  */
 
 const VERBS = ['search', 'get', 'open'] as const;
@@ -67,8 +68,9 @@ function combineVerb(
     name: `records_${verb}`,
     title: `${verb[0]!.toUpperCase()}${verb.slice(1)} records`,
     description:
-      `${VERB_SUMMARY[verb]} Pass resource, then the arguments that resource takes, ` +
-      `as described below. Resources:${perResource.join('')}`,
+      `${VERB_SUMMARY[verb]} Works for these resources: ${names.join(', ')}. ` +
+      `Pass resource, then the arguments that resource takes, as described below.` +
+      perResource.join(''),
     inputSchema: mergeSchemas(names, schemas),
     annotations: { ...first.annotations, ...(untrusted ? { untrustedContentHint: true } : {}) },
     execute: async ({ resource, ...rest }, context) => {

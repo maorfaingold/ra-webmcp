@@ -39,7 +39,7 @@ interface ControlNames {
  * `fields`, disabled inputs and array inputs of objects can't be filled.
  *
  * It renders a hidden `<span>`, used to find the form's inputs in the page.
- * While the form has unsaved changes, `{resource}_open` refuses to navigate.
+ * While the form has unsaved changes, the open tool refuses to navigate.
  */
 export const AgentFormTools = (): ReactElement => {
   const form = useFormContext() as UseFormReturn<FieldValues> | null;
@@ -163,7 +163,7 @@ export const AgentFormTools = (): ReactElement => {
   );
 };
 
-/** Reports whether the form has unsaved changes, so `{resource}_open` won't discard them. */
+/** Reports whether the form has unsaved changes, so the open tool won’t discard them. */
 const UnsavedChangesTracker = ({ control }: { control: Control<FieldValues> }): null => {
   const { isDirty } = useFormState({ control });
   const token = useRef(Symbol('form'));

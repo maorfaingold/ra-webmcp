@@ -96,7 +96,7 @@ Verify against `webmcp-types` before changing anything here. If the types and th
 
 ## Conventions
 
-- Tool names: `{resource}_{verb}` for resource tools (`orders_search`), `list_*` and `form_*` for page tools. Sanitize resource names to `[a-z0-9_]`.
+- Tool names: resource tools are `records_search`, `records_get` and `records_open` with a `resource` argument (the default, `toolLayout: 'generic'`), or `{resource}_{verb}` with `toolLayout: 'per-resource'` (`orders_search`); `list_*` and `form_*` for page tools. Sanitize resource names to `[a-z0-9_]`.
 - Descriptions are written for an LLM: what the tool does, when to use it, what it returns. Include the resource's label and the description from the config.
 - Results are compact JSON. List results include `total` and `hasMore`.
 - Tests live next to the code as `*.test.ts` or `*.test.tsx`. Every tool gets tests for registration gating, input schema, the happy path, permission denial and output caps.

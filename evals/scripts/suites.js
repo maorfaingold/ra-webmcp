@@ -22,7 +22,7 @@ export const chromeChannel = process.env.EVALS_CHROME_CHANNEL ?? 'chrome';
 
 /** The demo URL for a suite and tool layout. */
 export function pageUrl(suite, layout) {
-  const query = layout === 'generic' ? '?tools=generic' : '';
+  const query = layout === 'per-resource' ? '?tools=per-resource' : '';
   return `${baseUrl}/${query}#${SUITES[suite]}`;
 }
 

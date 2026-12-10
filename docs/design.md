@@ -72,9 +72,9 @@ Tools come in two layers. Resource tools exist whenever the user may access a re
 
 | Tool | When it exists | What it does | Built from | Risk hint |
 | --- | --- | --- | --- | --- |
-| `{resource}_search` | Resource has a list view | Query records by filter, sort and page; returns compact rows and a total | `dataProvider.getList`, fields inferred from records | Read-only |
-| `{resource}_get` | Resource has a show or edit view | Fetch one record by id | `dataProvider.getOne` | Read-only |
-| `{resource}_open` | Always | Navigate to a list, show, edit or create page; refuses while a form with `AgentFormTools` has unsaved changes | `useCreatePath` + router | Read-only |
+| `records_search` | A listed resource has a list view | Query one resource's records by filter, sort and page; returns compact rows and a total | `dataProvider.getList`, fields inferred from records | Read-only |
+| `records_get` | A listed resource has a show or edit view | Fetch one record by resource and id | `dataProvider.getOne` | Read-only |
+| `records_open` | Always | Navigate to a resource's list, show, edit or create page; refuses while a form with `AgentFormTools` has unsaved changes | `useCreatePath` + router | Read-only |
 | `list_filter` | A list is on screen | Apply the list's own filter inputs to the visible list | `ListContext.setFilters`, `FilterContext` | Read-only |
 | `list_sort`, `list_page` | A list is on screen | Sort or paginate the visible list | `setSort`, `setPage`, `setPerPage` | Read-only |
 | `list_select` | A list is on screen | Select rows by id, ready for a bulk action the user runs | `onSelect` | Read-only |
@@ -83,7 +83,9 @@ Tools come in two layers. Resource tools exist whenever the user may access a re
 | `{resource}_delete` | Opt-in per resource | Delete records | `useDelete`, undoable mode | Consequential |
 | Custom | Wherever the developer registers it | Any app action (send reminder, approve refund) | `useAgentTool` | Set by the developer |
 
-One naming question stays open: per-resource tools (`orders_search`) or one generic tool with a `resource` argument. The evals in week 3 decide it (`evals/README.md`). For them, `AgentTools` takes a temporary, undocumented `experimental_toolLayout: 'generic'` that registers `records_search`, `records_get` and `records_open`; each call is validated against the chosen resource's own schema and checked against its permissions. It goes away once the evals decide, unless generic wins.
+Resource tools are generic by default: one `records_search`, `records_get` and `records_open`, each with a `resource` argument whose enum lists the resources that tool works for. A call is validated against the chosen resource's own schema and checked against that resource's permissions, and `onToolCall` reports the resource from the input. Each tool's description lists every resource with its own description and fields. `toolLayout: 'per-resource'` registers `{resource}_search`, `{resource}_get` and `{resource}_open` instead, whose schemas spell out each resource's filters and sort fields.
+
+The week 3 evals settled this (`evals/README.md`, December 2026). Over 7 cases (the demo script, prompt injection, a refused delete, unsaved changes), Claude Sonnet passed 35 of 35 runs with each layout and Claude Haiku 7 of 7. Tool calls per case were the same (1.8). The generic layout used 45% (Sonnet) to 53% (Haiku) fewer input tokens, because tool definitions dominate an agent's input and the per-resource list grows by three tools per resource. Its one slip, a `records_get` for a resource without `get` that Haiku recovered from, came from search descriptions that pointed to a `get` tool even when the resource had none; they now only mention tools that exist, and in three reruns Haiku made no invalid call (it sometimes fetched order 2 before searching invoice 2, then answered correctly).
 
 ## Safety model
 
@@ -105,7 +107,7 @@ Known limits, which the app's developer has to keep in mind:
 - **No `canAccess`, no checks.** Without `authProvider.canAccess`, every check allows, as react-admin itself does. The resource allowlist and `actions` are then the only gates.
 - **Redaction works on key names.** Secrets stored as values, in key/value pairs (`[{ name: 'api_token', value }]`) or in free text (a note that contains a password) are returned. Add the containing field to `sensitiveFields` or leave it out of `fields`.
 - **Server-side search.** Search's `q` goes to the data provider, which may match sensitive columns the agent can't see and so reveal that a record matches.
-- **Only forms with `AgentFormTools` are protected from navigation.** `{resource}_open` refuses to discard unsaved changes only in forms that render `AgentFormTools`; other forms rely on react-admin's `warnWhenUnsavedChanges`.
+- **Only forms with `AgentFormTools` are protected from navigation.** The open tool refuses to discard unsaved changes only in forms that render `AgentFormTools`; other forms rely on react-admin's `warnWhenUnsavedChanges`.
 
 ## Developer API
 
@@ -146,7 +148,7 @@ export const App = () => (
 
 - `resources` is an allowlist. Only listed resources get tools: `true` uses the defaults, an object configures the resource, and `false` documents that a resource is never exposed. A listed resource that isn't declared as a `<Resource>` is ignored.
 - Per resource: `description`, `label` (default: react-admin's translated resource name), `write` (`'fill'` enables `form_fill`), `actions` (custom write tools allowed, by name), `fields` (only these fields are returned, filtered and sorted on), `filters` (extra search filter keys, as JSON Schemas), `untrustedContent` (default `true`) and `maxRows`.
-- Global: `maxRows` (25), `maxBytes` (16 KB), `sensitiveFields` (default denylist from core), `onToolCall`, `polyfill` (default `true`) and `exposedTo` (unset).
+- Global: `toolLayout` (`'generic'`, or `'per-resource'`), `maxRows` (25), `maxBytes` (16 KB), `sensitiveFields` (default denylist from core), `onToolCall`, `polyfill` (default `true`) and `exposedTo` (unset).
 - Search filters are inferred from a sample `getList` page: exact matches on scalar fields, plus `_gte` and `_lte` on numbers and dates (the convention of `ra-data-fakerest` and JSON-server-style APIs), plus `q`. Fields that match the sensitive-field denylist can't be returned, filtered or sorted on. Tool descriptions and schemas are read by agents as trusted, so record data only reaches them in safe shapes: field names must be identifiers (others are still returned, but not described, filtered or sorted on), example values must be one word seen in at least two sampled records, and choice lists (filter inputs, radio buttons) become enums only with at most 50 values of at most 64 characters.
 - Tools re-register when the config's data, the resources, the data provider or the auth provider change. Functions such as `onToolCall` don't count, so an inline config doesn't re-register on every render.
 
@@ -185,7 +187,7 @@ const CustomerEdit = () => (
 `AgentFormTools` (implemented in week 2):
 
 - It registers `form_fill` inside a react-admin form (`SimpleForm`, `TabbedForm`, `Form`) only while an `AgentTools` is mounted whose config lists the resource with `write: 'fill'` (or `'submit'`), and only if the user may `edit` the record (or `create`, for a form without a record id). The check runs again on every call. Page tools never register without an `AgentTools` config.
-- react-admin doesn't publish input metadata, so the fillable inputs are react-hook-form's mounted, enabled inputs (`control._names`), described from the DOM: the `<label>` text, the `*` react-admin adds to required labels, the `type` attribute, radio choices, then the current value. Sensitive names, `id`, inputs outside the config's `fields` and array inputs of objects are left out. `AgentFormTools` renders a hidden `<span>` to find its `<form>`. While its form has unsaved changes (react-hook-form's `isDirty`, including values the agent filled), `{resource}_open` refuses with an `unsaved_changes` error that tells the agent to ask the user to save or discard first: the open tool carries `readOnlyHint`, so the browser wouldn't ask before navigating away.
+- react-admin doesn't publish input metadata, so the fillable inputs are react-hook-form's mounted, enabled inputs (`control._names`), described from the DOM: the `<label>` text, the `*` react-admin adds to required labels, the `type` attribute, radio choices, then the current value. Sensitive names, `id`, inputs outside the config's `fields` and array inputs of objects are left out. `AgentFormTools` renders a hidden `<span>` to find its `<form>`. While its form has unsaved changes (react-hook-form's `isDirty`, including values the agent filled), the open tool (`records_open`, or `{resource}_open`) refuses with an `unsaved_changes` error that tells the agent to ask the user to save or discard first: the open tool carries `readOnlyHint`, so the browser wouldn't ask before navigating away.
 - `form_fill` takes `{ values }`, calls `setValue` with `shouldDirty` and `shouldTouch` (so Save becomes enabled), runs the inputs' validators with `trigger`, and returns `filled`, `notVisible` (filled inputs the user can't see, such as on an inactive tab of a `TabbedForm`, so the agent tells the user to check them before saving), `errors` (translated, decoding react-admin's `@@react-admin@@` and `{ message, args }` formats), `missingRequired`, `saved: false` and the form's values. Empty `values` reads the form. Annotations: no read-only hint (`kind: 'fill'`), not consequential.
 - `react-hook-form` is a peer dependency, as it is for ra-core.
 
@@ -293,11 +295,10 @@ The biggest risk is marmelab building this natively; the answer is to talk to th
 | WebMCP spec changes (the API already moved from `navigator` to `document` in May 2026) | High | Thin layer over `webmcp-types`; track the draft; polyfill fallback |
 | Slow WebMCP adoption; WebKit opposed | Medium | Desktop focus; the same tools also serve in-page agents through the polyfill |
 | Prompt injection through record data | Medium | `untrustedContentHint`, payload caps, no writes by default |
-| Too many tools for large apps (20+ resources) | Medium | Page tools only while on screen; resource allowlist; generic tools if evals favor them |
+| Too many tools for large apps (20+ resources) | Medium | Page tools only while on screen; resource allowlist; generic resource tools by default (three tools whatever the number of resources) |
 
 Open questions:
 
-- Per-resource tools or generic tools: which do agents choose correctly more often?
 - How many tools can a browser agent handle on one page before accuracy drops?
 - Where do field meanings come from beyond inference: resource `options`, TypeScript types or a schema file?
 - Does react-admin's newer `DataTable` expose enough to generate column-level filter tools?

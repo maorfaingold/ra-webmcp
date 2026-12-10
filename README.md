@@ -44,9 +44,13 @@ export const AppLayout = ({ children }) => (
 );
 ```
 
-For each listed resource the user may access, it registers `{resource}_search` (filter, sort and
-page records), `{resource}_get` (one record by id) and `{resource}_open` (navigate to a list, show,
-edit or create page). Field types and filters are inferred from a sample of records.
+It registers three tools for the listed resources the user may access: `records_search` (filter,
+sort and page records), `records_get` (one record by id) and `records_open` (navigate to a list,
+show, edit or create page), each with a `resource` argument. Field types and filters are inferred
+from a sample of records. With `toolLayout: 'per-resource'` you get `{resource}_search`,
+`{resource}_get` and `{resource}_open` for each resource instead: stricter schemas, but a longer
+tool list. In our evals both layouts were equally reliable, and the generic one used about half the
+agent's input tokens.
 
 To let agents drive a list on screen, put `AgentListTools` inside it and pass the list's filter
 inputs:
@@ -87,7 +91,7 @@ export const CustomerEdit = () => (
 
 It registers `form_fill`, which fills the form's inputs on screen and returns validation errors,
 required inputs still empty, and filled inputs the user can't see (another tab), so the agent can
-point the user to them. It never saves: the user reviews the form and clicks Save. While the form has unsaved changes, `{resource}_open` refuses to navigate away. Password
+point the user to them. It never saves: the user reviews the form and clicks Save. While the form has unsaved changes, the open tool refuses to navigate away. Password
 and other sensitive inputs can't be filled. Page tools only register while an `AgentTools` is
 mounted.
 

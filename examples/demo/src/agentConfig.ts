@@ -3,11 +3,12 @@ import type { AgentToolsConfig } from 'ra-webmcp';
 
 import { evalMode } from './evalMode';
 
-// In eval mode, `?tools=generic` switches to the experimental generic tools
-// (records_search and so on) for the evals that settle tool naming.
-const genericTools =
+// In eval mode, `?tools=per-resource` switches from the default generic tools
+// (records_search and so on) to tools per resource (orders_search and so on),
+// so the evals can compare both layouts.
+const perResourceTools =
     evalMode &&
-    new URLSearchParams(window.location.search).get('tools') === 'generic';
+    new URLSearchParams(window.location.search).get('tools') === 'per-resource';
 
 export const agentConfig: AgentToolsConfig = {
     resources: {
@@ -43,5 +44,5 @@ export const agentConfig: AgentToolsConfig = {
     },
     // Logs one line per tool call, with a hash of the input instead of the input.
     onToolCall: event => console.info('[ra-webmcp]', event),
-    ...(genericTools ? { experimental_toolLayout: 'generic' as const } : {}),
+    ...(perResourceTools ? { toolLayout: 'per-resource' as const } : {}),
 };

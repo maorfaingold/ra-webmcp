@@ -240,13 +240,13 @@ describe('AgentFormTools: registration gating', () => {
 
   it('registers nothing when the resource has no write setting (read-only)', async () => {
     setup({ config: { resources: { customers: true, orders: true } } });
-    await waitFor(() => expect(modelContext.toolNames()).toContain('customers_search'));
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_search'));
     await noFormFill();
   });
 
   it('registers nothing when the resource is not in the allowlist', async () => {
     setup({ config: { resources: { orders: true } } });
-    await waitFor(() => expect(modelContext.toolNames()).toContain('orders_search'));
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_search'));
     await noFormFill();
   });
 
@@ -469,13 +469,16 @@ describe('AgentFormTools: lifecycle', () => {
 });
 
 describe('AgentFormTools: unsaved changes', () => {
-  it('makes {resource}_open refuse while the form has unsaved changes', async () => {
+  it('makes the open tool refuse while the form has unsaved changes', async () => {
     setup();
     await formFillRegistered();
-    await waitFor(() => expect(modelContext.toolNames()).toContain('orders_open'));
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_open'));
     await modelContext.call('form_fill', { values: { first_name: 'Grace' } });
     await waitFor(() => expect(formState?.isDirty).toBe(true));
-    const refused = (await modelContext.call('orders_open', { page: 'list' })) as {
+    const refused = (await modelContext.call('records_open', {
+      resource: 'orders',
+      page: 'list',
+    })) as {
       error?: { code: string; message: string };
     };
     expect(refused.error?.code).toBe('unsaved_changes');
@@ -483,7 +486,9 @@ describe('AgentFormTools: unsaved changes', () => {
 
     form?.reset(form.getValues()); // the user saved: the values are the new baseline
     await waitFor(() => expect(formState?.isDirty).toBe(false));
-    await expect(modelContext.call('orders_open', { page: 'list' })).resolves.toMatchObject({
+    await expect(
+      modelContext.call('records_open', { resource: 'orders', page: 'list' }),
+    ).resolves.toMatchObject({
       opened: 'list',
     });
   });
@@ -491,20 +496,22 @@ describe('AgentFormTools: unsaved changes', () => {
   it('forgets the form’s unsaved changes when the form tools unmount', async () => {
     const { rerenderView } = setup();
     await formFillRegistered();
-    await waitFor(() => expect(modelContext.toolNames()).toContain('orders_open'));
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_open'));
     await modelContext.call('form_fill', { values: { first_name: 'Grace' } });
     await waitFor(() => expect(formState?.isDirty).toBe(true));
     rerenderView(fillConfig, false);
     await noFormFill();
-    await expect(modelContext.call('orders_open', { page: 'list' })).resolves.toMatchObject({
+    await expect(
+      modelContext.call('records_open', { resource: 'orders', page: 'list' }),
+    ).resolves.toMatchObject({
       opened: 'list',
     });
   });
 
   it('says so in the open tool’s description', async () => {
     setup();
-    await waitFor(() => expect(modelContext.toolNames()).toContain('orders_open'));
-    expect(modelContext.tools.get('orders_open')?.description).toMatch(/unsaved changes/);
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_open'));
+    expect(modelContext.tools.get('records_open')?.description).toMatch(/unsaved changes/);
   });
 });
 

@@ -64,7 +64,9 @@ const db = {
   orderItems: [{ id: 1, quantity: 2 }],
 };
 
+// Most tests here cover the per-resource layout; the generic default has its own block.
 const baseConfig: AgentToolsConfig = {
+  toolLayout: 'per-resource',
   resources: {
     customers: { description: 'B2B customers and their billing details' },
     orders: { description: 'Orders placed by customers' },
@@ -170,7 +172,7 @@ describe('AgentTools: registration gating', () => {
   });
 
   it('registers nothing for resources missing from the app', async () => {
-    setup({ config: { resources: { ghosts: true, invoices: true } } });
+    setup({ config: { toolLayout: 'per-resource', resources: { ghosts: true, invoices: true } } });
     await toolsRegistered(['invoices_open', 'invoices_search']);
   });
 
@@ -183,6 +185,13 @@ describe('AgentTools: registration gating', () => {
 });
 
 describe('AgentTools: schemas and metadata', () => {
+  it('points search to get only for resources that have get', async () => {
+    setup();
+    await toolsRegistered(ALL_TOOLS);
+    expect(modelContext.tools.get('customers_search')?.description).toContain('customers_get');
+    expect(modelContext.tools.get('invoices_search')?.description).not.toContain('invoices_get');
+  });
+
   it('builds the search input schema from sampled records, without sensitive fields', async () => {
     setup();
     await toolsRegistered(ALL_TOOLS);
@@ -226,7 +235,10 @@ describe('AgentTools: schemas and metadata', () => {
 
   it('sets read-only and untrusted-content hints', async () => {
     setup({
-      config: { resources: { ...baseConfig.resources, invoices: { untrustedContent: false } } },
+      config: {
+        ...baseConfig,
+        resources: { ...baseConfig.resources, invoices: { untrustedContent: false } },
+      },
     });
     await toolsRegistered(ALL_TOOLS);
     expect(modelContext.tools.get('orders_search')?.annotations).toEqual({
@@ -250,6 +262,7 @@ describe('AgentTools: schemas and metadata', () => {
   it('honors per-resource maxRows and fields', async () => {
     setup({
       config: {
+        toolLayout: 'per-resource',
         resources: { customers: { maxRows: 5, fields: ['last_name', 'email', 'password'] } },
       },
     });
@@ -465,7 +478,9 @@ describe('AgentTools: output caps and redaction', () => {
   });
 
   it('returns only configured fields', async () => {
-    setup({ config: { resources: { customers: { fields: ['last_name'] } } } });
+    setup({
+      config: { toolLayout: 'per-resource', resources: { customers: { fields: ['last_name'] } } },
+    });
     await toolsRegistered(['customers_get', 'customers_open', 'customers_search']);
     const result = (await modelContext.call('customers_search', { perPage: 1 })) as {
       data: RaRecord[];
@@ -485,7 +500,9 @@ describe('AgentTools: lifecycle', () => {
   it('re-registers when the config changes', async () => {
     const { rerenderWith } = setup();
     await toolsRegistered(ALL_TOOLS);
-    rerenderWith(<AgentTools config={{ resources: { invoices: true } }} />);
+    rerenderWith(
+      <AgentTools config={{ toolLayout: 'per-resource', resources: { invoices: true } }} />,
+    );
     await toolsRegistered(['invoices_open', 'invoices_search']);
   });
 
@@ -514,9 +531,35 @@ describe('AgentTools: lifecycle', () => {
   });
 });
 
-describe('AgentTools: experimental generic layout', () => {
-  const genericConfig: AgentToolsConfig = { ...baseConfig, experimental_toolLayout: 'generic' };
+describe('AgentTools: generic layout (the default)', () => {
+  const { toolLayout: _perResource, ...genericConfig } = baseConfig;
   const GENERIC_TOOLS = ['records_get', 'records_open', 'records_search'];
+
+  it('is the default layout', async () => {
+    setup({ config: genericConfig });
+    await toolsRegistered(GENERIC_TOOLS);
+  });
+
+  it('reports the resource of each call to onToolCall', async () => {
+    const onToolCall = vi.fn();
+    setup({ config: { ...genericConfig, onToolCall } });
+    await toolsRegistered(GENERIC_TOOLS);
+    await modelContext.call('records_search', { resource: 'orders', perPage: 1 });
+    await modelContext.call('records_get', { resource: 'customers', id: 1 });
+    await waitFor(() => expect(onToolCall).toHaveBeenCalledTimes(2));
+    expect(onToolCall.mock.calls.map(([event]) => (event as ToolCallEvent).resource)).toEqual([
+      'orders',
+      'customers',
+    ]);
+  });
+
+  it('lists the resources each tool works for', async () => {
+    setup({ config: genericConfig });
+    await toolsRegistered(GENERIC_TOOLS);
+    expect(modelContext.tools.get('records_get')?.description).toContain(
+      'Works for these resources: customers, orders, reviews.',
+    );
+  });
 
   function resourceEnum(name: string): unknown {
     const schema = modelContext.tools.get(name)?.inputSchema as {

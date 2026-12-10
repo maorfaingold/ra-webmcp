@@ -95,7 +95,7 @@ async function registered(name: string) {
 }
 
 async function notRegistered(name: string) {
-  await waitFor(() => expect(modelContext.toolNames()).toContain('orders_search'));
+  await waitFor(() => expect(modelContext.toolNames()).toContain('records_search'));
   await settle();
   expect(modelContext.toolNames()).not.toContain(name);
 }

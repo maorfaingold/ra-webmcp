@@ -183,14 +183,14 @@ describe('AgentListTools: registration gating', () => {
 
   it('follows the AgentTools allowlist', async () => {
     setup({ config: { resources: { customers: true } } });
-    await waitFor(() => expect(modelContext.toolNames()).toContain('customers_search'));
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_search'));
     await settle();
     expect(modelContext.toolNames().filter((name) => name.startsWith('list_'))).toEqual([]);
   });
 
   it('registers nothing for a resource the config sets to false', async () => {
     setup({ config: { resources: { orders: false, customers: true } } });
-    await waitFor(() => expect(modelContext.toolNames()).toContain('customers_search'));
+    await waitFor(() => expect(modelContext.toolNames()).toContain('records_search'));
     await settle();
     expect(modelContext.toolNames().filter((name) => name.startsWith('list_'))).toEqual([]);
   });

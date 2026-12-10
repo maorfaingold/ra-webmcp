@@ -61,12 +61,14 @@ export interface AgentToolsConfig {
    */
   exposedTo?: string[];
   /**
-   * EXPERIMENTAL and temporary, for the evals that settle tool naming:
-   * `'generic'` registers one `records_search`, `records_get` and
-   * `records_open` with a `resource` argument instead of tools per resource.
-   * Default `'per-resource'`.
+   * How resource tools are laid out. `'generic'` (the default) registers one
+   * `records_search`, `records_get` and `records_open`, each with a `resource`
+   * argument. `'per-resource'` registers `{resource}_search`, `{resource}_get`
+   * and `{resource}_open` for every resource, with stricter schemas but a
+   * longer tool list (about half the agent's input tokens go to tool
+   * definitions with five resources).
    */
-  experimental_toolLayout?: 'per-resource' | 'generic';
+  toolLayout?: 'generic' | 'per-resource';
 }
 
 /** One resource, as AgentTools works with it after normalizing the config. */

@@ -1,4 +1,4 @@
-import { getModelContext, registerTool } from '@ra-webmcp/core';
+import { getModelContext, registerTool, type RegisterToolOptions } from '@ra-webmcp/core';
 import {
   useAuthProvider,
   useCreatePath,
@@ -27,9 +27,11 @@ export interface AgentToolsProps {
 }
 
 /**
- * Registers WebMCP resource tools for the app: `{resource}_search`,
- * `{resource}_get` and `{resource}_open` for every resource listed in
- * `config.resources` that the current user may access.
+ * Registers WebMCP resource tools for the resources listed in
+ * `config.resources` that the current user may access: `records_search`,
+ * `records_get` and `records_open` with a `resource` argument, or with
+ * `toolLayout: 'per-resource'`, `{resource}_search`, `{resource}_get` and
+ * `{resource}_open` for each resource.
  *
  * Put it in the app's layout, inside react-admin's contexts. Tools are
  * unregistered when the component unmounts, and re-registered when the
@@ -106,12 +108,15 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
       if (signal.aborted) return;
 
       const resources = prepared.filter((item): item is ResourceTools => item !== null);
-      const toRegister: { prepared: PreparedTool; resource?: string }[] =
-        currentConfig.experimental_toolLayout === 'generic'
-          ? combineResourceTools(resources).map((item) => ({ prepared: item }))
-          : resources.flatMap(({ resource, tools }) =>
+      const toRegister: { prepared: PreparedTool; resource: RegisterToolOptions['resource'] }[] =
+        currentConfig.toolLayout === 'per-resource'
+          ? resources.flatMap(({ resource, tools }) =>
               tools.map((item) => ({ prepared: item, resource })),
-            );
+            )
+          : combineResourceTools(resources).map((item) => ({
+              prepared: item,
+              resource: resourceFromInput,
+            }));
 
       const registered = new Set<string>();
       for (const { prepared: item, resource } of toRegister) {
@@ -126,7 +131,7 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
         const unregister = registerTool(context, tool, {
           signal,
           checkAccess,
-          ...(resource ? { resource } : {}),
+          resource,
           onToolCall: (event) => latest.current.config.onToolCall?.(event),
           ...(currentConfig.exposedTo ? { exposedTo: currentConfig.exposedTo } : {}),
         });
@@ -144,6 +149,12 @@ export const AgentTools = ({ config }: AgentToolsProps): null => {
 
   return null;
 };
+
+/** The resource a generic tool's call is about, for `onToolCall`. */
+function resourceFromInput(input: unknown): string | undefined {
+  const resource = (input as { resource?: unknown } | null)?.resource;
+  return typeof resource === 'string' ? resource : undefined;
+}
 
 /** Changes when a resource is added or removed, or gains or loses a view. */
 function resourceDefinitionsKey(definitions: Record<string, ResourceDefinition>): string {
