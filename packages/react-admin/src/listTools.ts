@@ -53,6 +53,8 @@ export interface ListToolDeps {
    */
   waitForList: (until: (list: ListView) => boolean, signal: AbortSignal) => Promise<boolean>;
   canAccess: CanAccess;
+  /** The list's default filters (`<List filterDefaultValues>`), which `clear` restores. */
+  defaultFilters: () => Record<string, unknown>;
 }
 
 export interface ListToolOptions {
@@ -188,7 +190,8 @@ function filterTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool 
       },
       clear: {
         type: 'boolean',
-        description: 'Remove every filter this tool controls before applying set',
+        description:
+          "Reset the filters this tool controls to the list's defaults before applying set",
       },
     },
     additionalProperties: false,
@@ -203,7 +206,8 @@ function filterTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool 
     title: `Filter ${options.label}`,
     description:
       `Filter ${about(options)} with its own filters; the user sees the list update. ` +
-      `Filters not given are kept unless clear is true. Changes only the screen, not data.` +
+      `Filters not given are kept unless clear is true, which resets them to the list's defaults. ` +
+      `Changes only the screen, not data.` +
       keyList +
       returnsNote(options),
     inputSchema,
@@ -225,6 +229,7 @@ function filterTool(options: ListToolOptions, deps: ListToolDeps): PreparedTool 
         delete next[key];
         delete displayed[key];
       }
+      if (input.clear) Object.assign(next, deps.defaultFilters());
       for (const [key, value] of Object.entries(input.set ?? {})) {
         next[key] = value;
         // Show the filter's input, so the user sees what the agent applied.

@@ -61,7 +61,7 @@ const OrdersTitle = () => {
 
 const OrderList = () => (
     <List
-        filterDefaultValues={{ status: 'ordered' }}
+        filterDefaultValues={orderFilterDefaults}
         sort={{ field: 'date', order: 'DESC' }}
         perPage={25}
         filters={orderFilters}
@@ -70,10 +70,16 @@ const OrderList = () => (
         queryOptions={{ meta: { embed: ['customer'] } }}
     >
         {/* ra-webmcp addition: list_filter, list_sort, list_page and list_select for this list */}
-        <AgentListTools filters={orderFilters} />
+        <AgentListTools
+            filters={orderFilters}
+            filterDefaultValues={orderFilterDefaults}
+        />
         <TabbedDatagrid />
     </List>
 );
+
+// ra-webmcp change: shared with AgentListTools, so list_filter's clear restores it.
+const orderFilterDefaults = { status: 'ordered' };
 
 const orderFilters = [
     <SearchInput source="q" alwaysOn />,

@@ -108,6 +108,7 @@ function setup(
     rule?: AccessRule;
     filters?: ReactNode[] | null;
     resource?: string;
+    filterDefaultValues?: Record<string, unknown>;
   } = {},
 ) {
   const data = createFakeDataProvider(db);
@@ -122,8 +123,16 @@ function setup(
         perPage={10}
         sort={{ field: 'id', order: 'ASC' }}
         disableSyncWithLocation
+        {...(options.filterDefaultValues
+          ? { filterDefaultValues: options.filterDefaultValues }
+          : {})}
       >
-        <AgentListTools {...(filterInputs ? { filters: filterInputs } : {})} />
+        <AgentListTools
+          {...(filterInputs ? { filters: filterInputs } : {})}
+          {...(options.filterDefaultValues
+            ? { filterDefaultValues: options.filterDefaultValues }
+            : {})}
+        />
         <ListProbe />
       </ListBase>
     </>
@@ -332,6 +341,18 @@ describe('AgentListTools: driving the list', () => {
     expect(list?.displayedFilters).not.toHaveProperty('total_gte');
     await modelContext.call('list_filter', { clear: true, set: { q: 'REF0001' } });
     expect(list?.filterValues).toEqual({ q: 'REF0001' });
+  });
+
+  it("list_filter's clear restores the list's default filters", async () => {
+    setup({ filterDefaultValues: { status: 'ordered' } });
+    await listToolsRegistered();
+    expect(list?.filterValues).toEqual({ status: 'ordered' });
+    await modelContext.call('list_filter', { set: { status: 'delivered', total_gte: 300 } });
+    await modelContext.call('list_filter', { clear: true, set: { returned: true } });
+    expect(list?.filterValues).toEqual({ status: 'ordered', returned: true });
+    await modelContext.call('list_filter', { clear: true, set: { status: 'cancelled' } });
+    expect(list?.filterValues).toEqual({ status: 'cancelled' });
+    expect(modelContext.tools.get('list_filter')?.description).toMatch(/default/);
   });
 
   it('list_filter rejects unknown keys and empty calls', async () => {

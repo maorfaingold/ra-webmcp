@@ -23,6 +23,13 @@ export interface AgentListToolsProps {
    * toolbar, so pass them here when `<AgentListTools>` is a child of `<List>`.
    */
   filters?: readonly ReactNode[];
+  /**
+   * The list's default filters: the same object you pass to
+   * `<List filterDefaultValues>`. react-admin doesn't expose it to children,
+   * so pass it here for `list_filter`'s `clear` to restore it (such as a
+   * status set by tabs). Default: none, so `clear` removes every filter.
+   */
+  filterDefaultValues?: Record<string, unknown>;
 }
 
 /** How long a list tool waits for the list to show its change before returning anyway. */
@@ -40,7 +47,10 @@ const WAIT_MS = 10_000;
  *
  * Tool names are fixed, so only one list per page can have them.
  */
-export const AgentListTools = ({ filters }: AgentListToolsProps = {}): null => {
+export const AgentListTools = ({
+  filters,
+  filterDefaultValues,
+}: AgentListToolsProps = {}): null => {
   const list = useListContext();
   const filterContext = useFilterContext();
   const authProvider = useAuthProvider();
@@ -52,10 +62,11 @@ export const AgentListTools = ({ filters }: AgentListToolsProps = {}): null => {
     list: ListView;
     inputs: typeof inputs;
     getResourceLabel: typeof getResourceLabel;
-  }>({ list, inputs, getResourceLabel });
+    filterDefaultValues: typeof filterDefaultValues;
+  }>({ list, inputs, getResourceLabel, filterDefaultValues });
   const waiters = useRef(new Set<() => void>());
   useLayoutEffect(() => {
-    latest.current = { list, inputs, getResourceLabel };
+    latest.current = { list, inputs, getResourceLabel, filterDefaultValues };
     for (const check of [...waiters.current]) check();
   });
 
@@ -102,6 +113,7 @@ export const AgentListTools = ({ filters }: AgentListToolsProps = {}): null => {
       waitForList: (until, callSignal) =>
         waitFor(waiters.current, () => latest.current.list, until, callSignal),
       canAccess,
+      defaultFilters: () => ({ ...latest.current.filterDefaultValues }),
     };
 
     const register = async () => {

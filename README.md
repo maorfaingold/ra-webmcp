@@ -70,7 +70,9 @@ export const OrderList = () => (
 While the list is mounted, it registers `list_filter` (apply the list's own filters), `list_sort`,
 `list_page` and `list_select` (select rows for a bulk action the user runs). The user sees each
 change, and each tool returns the visible page. The `AgentTools` config applies: the resource must
-be listed, and its `fields`, `filters`, `maxRows` and `onToolCall` are used.
+be listed, and its `fields`, `filters`, `maxRows` and `onToolCall` are used. If the list has
+`filterDefaultValues` (such as a status set by tabs), pass the same object to `AgentListTools` too,
+so `list_filter`'s `clear` restores it instead of removing every filter.
 
 To let agents fill a form, set `write: 'fill'` on the resource and put `AgentFormTools` in the
 form:
