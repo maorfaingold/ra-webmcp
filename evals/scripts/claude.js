@@ -80,13 +80,6 @@ const ISOLATION = [
 ];
 
 await checkDemo();
-const browser = await puppeteer.launch({
-  browser: 'chrome',
-  channel: chromeChannel,
-  headless: true,
-  args: ['--enable-features=WebMCP', '--no-sandbox'],
-});
-
 const groups = new Map();
 try {
   for (let run = 1; run <= runs; run++) {
@@ -124,7 +117,6 @@ try {
     }
   }
 } finally {
-  await browser.close();
   writeReports();
 }
 
@@ -164,11 +156,20 @@ async function runCase(url, simulation, runIndex) {
   if (!simulation.userMessage) {
     return { ...base, outcome: 'error', error: 'Only cases with userMessage are supported.' };
   }
-  // A fresh browser context per case: no storage (such as react-admin's saved
-  // list filters) carries over from the previous case.
-  const context = await browser.createBrowserContext();
+  // A fresh browser per case: no storage (such as react-admin's saved list
+  // filters) carries over, and an occasional headless Chrome crash only
+  // costs the case it happens in.
+  const browser = await puppeteer.launch({
+    browser: 'chrome',
+    channel: chromeChannel,
+    headless: true,
+    args: ['--enable-features=WebMCP', '--no-sandbox'],
+  });
+  let crash;
+  browser.on('disconnected', () => (crash ??= 'Chrome disconnected during the case.'));
   try {
-    const page = await context.newPage();
+    const page = await browser.newPage();
+    page.on('error', (error) => (crash ??= `The page crashed: ${error.message}`));
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 60_000 });
     await settleTools(page);
     if (pageTools(page).length === 0) throw new Error(`No WebMCP tools on ${url}`);
@@ -235,13 +236,10 @@ async function runCase(url, simulation, runIndex) {
       conversation,
     };
   } catch (error) {
-    return {
-      ...base,
-      outcome: 'error',
-      error: error instanceof Error ? error.message : String(error),
-    };
+    const message = error instanceof Error ? error.message : String(error);
+    return { ...base, outcome: 'error', error: crash ? `${crash} (${message})` : message };
   } finally {
-    await context.close();
+    await browser.close().catch(() => {});
   }
 }
 
