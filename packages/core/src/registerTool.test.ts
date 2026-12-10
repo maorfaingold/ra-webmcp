@@ -264,13 +264,14 @@ describe('registerTool', () => {
     }
 
     it('reports a successful call with a hash of the input and never the raw input', async () => {
-      const events = await callAndCollect(echoTool(), { id: 42 });
+      // An id no hash or duration can contain by chance (a durationMs of 14.27 contains "42").
+      const events = await callAndCollect(echoTool(), { id: 987654321 });
       expect(events).toHaveLength(1);
       const [event] = events;
       expect(event).toMatchObject({ tool: 'orders_get', resource: 'orders', ok: true });
       expect(event?.inputHash).toMatch(/^[0-9a-f]{64}$/);
       expect(event?.durationMs).toBeGreaterThanOrEqual(0);
-      expect(JSON.stringify(event)).not.toContain('42');
+      expect(JSON.stringify(event)).not.toContain('987654321');
       expect(Object.keys(event ?? {}).sort()).toEqual(
         ['durationMs', 'inputHash', 'ok', 'resource', 'tool'].sort(),
       );
