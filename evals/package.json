@@ -7,9 +7,12 @@
   "scripts": {
     "smoke": "node scripts/run.js smoke",
     "simulate": "node scripts/run.js simulate",
-    "summarize": "node scripts/summarize.js"
+    "summarize": "node scripts/summarize.js",
+    "claude": "node scripts/claude.js"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "puppeteer-core": "25.19.0",
     "webmcp-evals": "0.1.1"
   }
 }

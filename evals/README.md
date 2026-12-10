@@ -28,16 +28,24 @@ pnpm --filter evals smoke
 
 Calls a fixed list of tools on each page, for both tool layouts, and fails when a tool is missing, throws or returns an `{ error }` result. CI runs it on every push.
 
-## Simulate: an agent against the demo
+## Claude: the same suites with Claude Code as the agent
+
+```sh
+pnpm --filter evals claude --model sonnet --runs 5
+```
+
+No API key: `scripts/claude.js` runs `claude -p` (Claude Code, signed in with a Claude subscription), so runs count against the subscription's usage limits. For each case it opens the page in headless Chrome with a fresh profile, runs the case's setup calls, serves the page's WebMCP tools to Claude as a local MCP server (`mcp__page__*`, refreshed with `tools/list_changed` when a call changes them), and runs the agent with no built-in tools and none of the user's settings, plugins, skills or CLAUDE.md. Then it checks the same DOM assertions and asks a second `claude -p` (`--judge-model`, default `--model`) to grade the transcript. Options: `--model`, `--judge-model`, `--runs`, `--layout`, `--suite`, `--case <text>`, `-v`. Reports go to `evals/.evals/claude-<model>/<layout>/<suite>/` and include token counts.
+
+## Simulate: webmcp-evals' agent against the demo
 
 ```sh
 cp evals/.env.example evals/.env    # then add the API key for your provider
 pnpm --filter evals simulate --model google:gemini-3.5-flash --runs 5
 ```
 
-Options: `--model provider:model` (required; `google:`, `anthropic:` or `openai:`), `--judge-model` (defaults to `--model`), `--runs`, `--layout per-resource|generic|both` (default both), `--suite <name>`, `-v`. Reports go to `evals/.evals/<layout>/<suite>/`; `pnpm --filter evals summarize [--since <date>] [--calls]` turns them into a table per case and layout (pass rate, tool calls, steps, and the bytes of tool definitions and results sent to the model, since reports carry no token counts).
+Options: `--model provider:model` (required; `google:`, `anthropic:` or `openai:`), `--judge-model` (defaults to `--model`), `--runs`, `--layout per-resource|generic|both` (default both), `--suite <name>`, `-v`. Reports go to `evals/.evals/<layout>/<suite>/`; `pnpm --filter evals summarize [--since <date>] [--agent <text>] [--calls]` turns reports from both runners into a table per case, agent and layout (pass rate, tool calls, steps, and model input: tokens for Claude runs, bytes of tool definitions and results for webmcp-evals runs, whose reports carry no token counts).
 
-Each case gives the agent one user message, then checks the final page with CSS selectors and, where the outcome is about what the agent said or didn't do, asks the judge model to grade the transcript. Every run costs model calls: start with `--runs 1`. Gemini's free tier works but is slow and rate-limited, which is why each case may take up to 5 minutes.
+Each case gives the agent one user message, then checks the final page with CSS selectors and, where the outcome is about what the agent said or didn't do, asks the judge model to grade the transcript. Every run costs model calls: start with `--runs 1`. Gemini's free tier allows only 20 requests a day per model, a handful of cases; the time limits (5 minutes per case) leave room for slow responses.
 
 | Suite             | Page              | Cases                                                                                                   |
 | ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
