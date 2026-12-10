@@ -6,6 +6,7 @@ import {
   TestMemoryRouter,
   type AuthProvider,
   type DataProvider,
+  type I18nProvider,
   type RaRecord,
   type ResourceDefinitions,
 } from 'ra-core';
@@ -114,6 +115,7 @@ interface HarnessOptions {
   definitions: ResourceDefinitions;
   /** Where the router starts. Default `/`. */
   initialPath?: string;
+  i18nProvider?: I18nProvider;
 }
 
 /** Renders children inside react-admin's contexts and a memory router; tracks the location. */
@@ -127,6 +129,7 @@ export function renderInAdmin(children: ReactNode, options: HarnessOptions) {
       <CoreAdminContext
         dataProvider={options.dataProvider}
         {...(options.authProvider ? { authProvider: options.authProvider } : {})}
+        {...(options.i18nProvider ? { i18nProvider: options.i18nProvider } : {})}
       >
         <ResourceDefinitionContextProvider definitions={options.definitions}>
           {node}

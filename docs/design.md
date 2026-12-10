@@ -108,6 +108,7 @@ Known limits, which the app's developer has to keep in mind:
 - **Redaction works on key names.** Secrets stored as values, in key/value pairs (`[{ name: 'api_token', value }]`) or in free text (a note that contains a password) are returned. Add the containing field to `sensitiveFields` or leave it out of `fields`.
 - **Server-side search.** Search's `q` goes to the data provider, which may match sensitive columns the agent can't see and so reveal that a record matches.
 - **Only forms with `AgentFormTools` are protected from navigation.** The open tool refuses to discard unsaved changes only in forms that render `AgentFormTools`; other forms rely on react-admin's `warnWhenUnsavedChanges`.
+- **Errors without an HTTP status.** A missing record is reported as `not_found` only when the data provider's error has `status: 404`, as react-admin's `HttpError` does. Providers that throw plain errors, such as `ra-data-fakerest` in the demo, produce `unavailable` instead.
 
 ## Developer API
 
@@ -150,7 +151,7 @@ export const App = () => (
 - Per resource: `description`, `label` (default: react-admin's translated resource name), `write` (`'fill'` enables `form_fill`), `actions` (custom write tools allowed, by name), `fields` (only these fields are returned, filtered and sorted on), `filters` (extra search filter keys, as JSON Schemas), `untrustedContent` (default `true`) and `maxRows`.
 - Global: `toolLayout` (`'generic'`, or `'per-resource'`), `maxRows` (25), `maxBytes` (16 KB), `sensitiveFields` (default denylist from core), `onToolCall`, `polyfill` (default `true`) and `exposedTo` (unset).
 - Search filters are inferred from a sample `getList` page: exact matches on scalar fields, plus `_gte` and `_lte` on numbers and dates (the convention of `ra-data-fakerest` and JSON-server-style APIs), plus `q`. Fields that match the sensitive-field denylist can't be returned, filtered or sorted on. Tool descriptions and schemas are read by agents as trusted, so record data only reaches them in safe shapes: field names must be identifiers (others are still returned, but not described, filtered or sorted on), example values must be one word seen in at least two sampled records, and choice lists (filter inputs, radio buttons) become enums only with at most 50 values of at most 64 characters.
-- Tools re-register when the config's data, the resources, the data provider or the auth provider change. Functions such as `onToolCall` don't count, so an inline config doesn't re-register on every render.
+- Tools re-register when the config's data, the resources, the data provider or the auth provider change. Functions such as `onToolCall` don't count, so an inline config doesn't re-register on every render. A language change re-registers every tool too, with translated labels: ra-core remounts the app when the locale changes.
 
 Page tools register inside the list or form context they control:
 

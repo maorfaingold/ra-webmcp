@@ -1,7 +1,12 @@
 import type { ToolCallEvent } from '@ra-webmcp/core';
 import type { FakeModelContext } from '@ra-webmcp/core/testing';
-import { waitFor } from '@testing-library/react';
-import type { RaRecord, ResourceDefinitions } from 'ra-core';
+import { act, waitFor } from '@testing-library/react';
+import {
+  useLocaleState,
+  type I18nProvider,
+  type RaRecord,
+  type ResourceDefinitions,
+} from 'ra-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AgentTools } from './AgentTools.js';
@@ -506,6 +511,40 @@ describe('AgentTools: output caps and redaction', () => {
 });
 
 describe('AgentTools: lifecycle', () => {
+  it('re-registers with translated labels when the locale changes', async () => {
+    let locale = 'en';
+    const labels: Record<string, string> = { en: 'Orders', fr: 'Commandes' };
+    const i18nProvider: I18nProvider = {
+      translate: (key: string, options?: { _?: string }) =>
+        key === 'resources.orders.name' ? labels[locale]! : (options?._ ?? key),
+      changeLocale: (next) => {
+        locale = next;
+        return Promise.resolve();
+      },
+      getLocale: () => locale,
+    };
+    let setLocale: (next: string) => void = () => undefined;
+    const LocaleSwitch = () => {
+      setLocale = useLocaleState()[1];
+      return null;
+    };
+    const data = createFakeDataProvider(db);
+    renderInAdmin(
+      <>
+        <LocaleSwitch />
+        <AgentTools config={{ ...baseConfig, resources: { orders: true } }} />
+      </>,
+      { dataProvider: data.dataProvider, definitions, i18nProvider },
+    );
+    await waitFor(() =>
+      expect(modelContext.tools.get('orders_search')?.description).toContain('Orders'),
+    );
+    act(() => setLocale('fr'));
+    await waitFor(() =>
+      expect(modelContext.tools.get('orders_search')?.description).toContain('Commandes'),
+    );
+  });
+
   it('unregisters every tool on unmount', async () => {
     const { unmount } = setup();
     await toolsRegistered(ALL_TOOLS);

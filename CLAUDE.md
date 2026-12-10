@@ -81,6 +81,7 @@ Verify against `webmcp-types` before changing anything here. If the types and th
 - Forms: react-hook-form under the hood (a peer dependency of ra-core, and of ra-webmcp). Inputs register through `useInput({ source, validate, isRequired })`, which publishes no metadata: mounted names are in react-hook-form's `control._names`, and labels, the required `*` and input types are only in the DOM. Input-level errors are encoded as `@@react-admin@@` + JSON, form-level (`validate` on the form) errors as `{ message, args }`; both are translation keys (see `ValidationError`). Saving goes through `SaveContext` (`save`).
 - Navigation: `useCreatePath` with the router's navigate, or `useRedirect`.
 - The edit controller's default `mutationMode` is `'undoable'`.
+- A locale change remounts everything inside `I18nContextProvider` (it bumps a React `key`), so tools re-register with translated labels without watching the locale.
 - Field inference: ra-core exports `inferTypeFromValues` and `getValuesFromRecords`.
 
 ## Safety rules (non-negotiable)
