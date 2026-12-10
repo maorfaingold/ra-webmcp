@@ -111,8 +111,8 @@ export async function prepareResourceTools(
   const idType = fields.find((field) => field.name === 'id')?.valueType;
 
   const tools: PreparedTool[] = [];
-  if (access.list) tools.push(searchTool(options, deps, fields));
   const getAction: PageAction | undefined = access.show ? 'show' : access.edit ? 'edit' : undefined;
+  if (access.list) tools.push(searchTool(options, deps, fields, getAction !== undefined));
   if (getAction) tools.push(getTool(options, deps, getAction, idType));
   const pages = PAGE_ACTIONS.filter((action) => access[action]);
   if (pages.length > 0) tools.push(openTool(options, deps, pages, idType));
@@ -183,6 +183,7 @@ function searchTool(
   options: ResourceToolOptions,
   deps: ResourceToolDeps,
   fields: FieldInfo[],
+  hasGet: boolean,
 ): PreparedTool {
   const { resource } = options;
   const maxRows = resource.maxRows;
@@ -226,7 +227,7 @@ function searchTool(
     `Returns compact JSON: total, hasMore, page and up to ${maxRows} rows.` +
     fieldList +
     representationHint(options.definition) +
-    ` Use ${resource.toolPrefix}_get for one full record.` +
+    (hasGet ? ` Use ${resource.toolPrefix}_get for one full record.` : '') +
     untrustedNote(options);
 
   const tool: ToolDefinition<SearchInput> = {
