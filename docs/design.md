@@ -79,8 +79,8 @@ Tools come in two layers. Resource tools exist whenever the user may access a re
 | `list_sort`, `list_page` | A list is on screen | Sort or paginate the visible list | `setSort`, `setPage`, `setPerPage` | Read-only |
 | `list_select` | A list is on screen | Select rows by id, ready for a bulk action the user runs | `onSelect` | Read-only |
 | `form_fill` | A create or edit form is on screen | Fill the form's registered inputs; the user reviews and clicks Save | Form inputs registered via `useInput` (source, required, choices) | Changes the screen, not data |
-| `form_submit` | Opt-in per resource | Save the visible form | `SaveContext.save` | Create: consequential; edit: undoable |
-| `{resource}_delete` | Opt-in per resource | Delete records | `useDelete`, undoable mode | Consequential |
+| `form_submit` | Planned (not in v0.1): opt-in per resource | Save the visible form | `SaveContext.save` | Create: consequential; edit: undoable |
+| `{resource}_delete` | Planned (not in v0.1): opt-in per resource | Delete records | `useDelete`, undoable mode | Consequential |
 | Custom | Wherever the developer registers it | Any app action (send reminder, approve refund) | `useAgentTool` | Set by the developer |
 
 Resource tools are generic by default: one `records_search`, `records_get` and `records_open`, each with a `resource` argument whose enum lists the resources that tool works for. A call is validated against the chosen resource's own schema and checked against that resource's permissions, and `onToolCall` reports the resource from the input. Each tool's description lists every resource with its own description and fields. `toolLayout: 'per-resource'` registers `{resource}_search`, `{resource}_get` and `{resource}_open` instead, whose schemas spell out each resource's filters and sort fields.
@@ -94,7 +94,7 @@ The week 3 evals settled this (`evals/README.md`, December 2026). Over 7 cases (
 The agent can never do more than the logged-in user, and by default it can't write data at all.
 
 1. **Permissions first.** Each tool checks `authProvider.canAccess` before it registers and again before it runs. Tools for resources the user can't access never appear.
-2. **Reads by default.** `form_submit`, deletes and custom write tools are off until a developer enables them per resource.
+2. **Reads by default.** Custom write tools are off until a developer lists them per resource; v0.1 has no tool that saves a form or deletes (`write: 'submit'` is accepted and, for now, acts like `'fill'`).
 3. **The human saves.** The default write path is `form_fill`: the agent fills the form, and the user clicks Save.
 4. **Undo window.** Agent-triggered edits run in undoable mode, so react-admin's standard undo notification appears.
 5. **Risk hints.** Read tools carry `readOnlyHint`. Creates and deletes carry `consequentialHint`, so the browser can ask the user to confirm. Tools that return user-written text (notes, comments) carry `untrustedContentHint` against prompt injection.
@@ -110,6 +110,8 @@ Known limits, which the app's developer has to keep in mind:
 - **Redaction works on key names.** Secrets stored as values, in key/value pairs (`[{ name: 'api_token', value }]`) or in free text (a note that contains a password) are returned. Add the containing field to `sensitiveFields` or leave it out of `fields`.
 - **Server-side search.** Search's `q` goes to the data provider, which may match sensitive columns the agent can't see and so reveal that a record matches.
 - **Only forms with `AgentFormTools` are protected from navigation.** The open tool refuses to discard unsaved changes only in forms that render `AgentFormTools`; other forms rely on react-admin's `warnWhenUnsavedChanges`.
+- **Form fields come from the page.** `form_fill` reads react-hook-form's mounted inputs (an internal, `control._names`) and their labels in the DOM. Custom inputs that don't register with react-hook-form can't be filled, and a react-hook-form change to that internal would break discovery. v0.2 adds an optional explicit declaration.
+- **One agent at a time.** WebMCP gives a page one tool registry. Two agents driving the same page at once can race, both filtering the list or filling the form.
 - **Errors without an HTTP status.** A missing record is reported as `not_found` only when the data provider's error has `status: 404`, as react-admin's `HttpError` does. Providers that throw plain errors, such as `ra-data-fakerest` in the demo, produce `unavailable` instead.
 
 ## Developer API
@@ -281,7 +283,7 @@ The library stays free and MIT-licensed; money comes from services first and a p
 | Phase | Timing | Scope |
 | --- | --- | --- |
 | v0.1 | Week 4 | The MVP above |
-| v0.2 | 1–2 months after | Refine adapter on the shared core; column-level tools for react-admin's `DataTable` and MUI X Data Grid; bulk actions with confirmation |
+| v0.2 | 1–2 months after | Refine adapter on the shared core; an optional API to declare form fields (label, type, choices), with inference from the page as the fallback; column-level tools for react-admin's `DataTable` and MUI X Data Grid; saving and bulk actions with confirmation |
 | v1.0 | When WebMCP leaves Chrome's origin trial | Stable API, docs site, spec-change tracking |
 
 Ways to earn from it:
