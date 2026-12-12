@@ -1,6 +1,6 @@
 {
   "name": "@ra-webmcp/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Framework-agnostic WebMCP tool registry and safety helpers used by ra-webmcp.",
   "license": "MIT",
   "author": "Maor Faingold",

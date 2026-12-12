@@ -1,6 +1,6 @@
 {
   "name": "ra-webmcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Make react-admin apps agent-ready: registers WebMCP tools from your resources, lists and forms.",
   "license": "MIT",
   "author": "Maor Faingold",
