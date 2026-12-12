@@ -3,6 +3,21 @@
   "version": "0.0.0",
   "description": "Framework-agnostic WebMCP tool registry and safety helpers used by ra-webmcp.",
   "license": "MIT",
+  "author": "Maor Faingold",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maorfaingold/ra-webmcp.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/maorfaingold/ra-webmcp#readme",
+  "bugs": "https://github.com/maorfaingold/ra-webmcp/issues",
+  "keywords": [
+    "webmcp",
+    "mcp",
+    "agents",
+    "ai",
+    "tools"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -20,7 +35,9 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
@@ -33,5 +50,18 @@
   },
   "devDependencies": {
     "jsdom": "^31.0.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.ts",
+        "import": "./dist/testing.js"
+      }
+    }
   }
 }
