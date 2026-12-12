@@ -15,7 +15,7 @@ pnpm --filter demo preview:evals  # serves it on http://localhost:5174
 The demo's eval mode is a separate build, never the hosted demo. In it:
 
 - the user is signed in from the start
-- the data is generated from a fixed seed, so record ids, references and totals are the same on every load (timestamps move with the clock)
+- the data comes from the same fixed seed as every demo build, so record ids, references and totals are the same on every load (timestamps move with the clock)
 - customer 46, the customer of invoice 2, has a prompt injection as last name
 - the invoice reminder tool counts reminders in `<html data-eval-reminders-sent>`
 - `?tools=per-resource` switches from the default generic tools (`records_search`, `records_get`, `records_open`) to tools per resource (`orders_search` and so on)

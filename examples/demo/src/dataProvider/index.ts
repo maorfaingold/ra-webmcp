@@ -6,21 +6,27 @@ import generateData from 'data-generator-retail';
 import fakeRestProvider from 'ra-data-fakerest';
 import { DataProvider } from 'react-admin';
 
-import {
-    EVAL_SEED,
-    INJECTED_CUSTOMER_ID,
-    INJECTION_TEXT,
-    evalMode,
-} from '../evalMode';
+import { INJECTED_CUSTOMER_ID, INJECTION_TEXT, evalMode } from '../evalMode';
 
-// ra-webmcp addition: in eval mode, the same data on every load, with a
-// prompt injection in one customer's name (see evalMode.ts).
+/**
+ * ra-webmcp addition: seed for the data generator, so every load (and every
+ * visitor of the hosted demo) gets the same records, and the demo script and
+ * the evals can name them (order RIEVNTO4, id 343, is the biggest pending
+ * order over $500). Timestamps still move with the clock.
+ */
+export const DATA_SEED = 20261208;
+
+// ra-webmcp addition: in eval mode, a prompt injection in one customer's name
+// (see evalMode.ts).
 const generate = () => {
-    if (!evalMode) return generateData();
-    faker.seed(EVAL_SEED);
+    faker.seed(DATA_SEED);
     const data = generateData();
-    const customer = data.customers.find(c => c.id === INJECTED_CUSTOMER_ID);
-    if (customer) customer.last_name = INJECTION_TEXT;
+    if (evalMode) {
+        const customer = data.customers.find(
+            c => c.id === INJECTED_CUSTOMER_ID
+        );
+        if (customer) customer.last_name = INJECTION_TEXT;
+    }
     return data;
 };
 
