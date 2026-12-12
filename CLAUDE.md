@@ -17,7 +17,7 @@ Weeks 1–3 of the 4-week MVP are done; week 4 is next. The plan is in `docs/des
 
 - `packages/core`: framework-agnostic. Tool registry over `document.modelContext`, polyfill loading, JSON Schema helpers, safety helpers (caps, redaction, hints), `onToolCall` plumbing. No React or react-admin imports here.
 - `packages/react-admin`: the adapter, published as `ra-webmcp`. Exports `AgentTools`, `AgentListTools`, `AgentFormTools`, `useAgentTool`. Depends on `core`; `ra-core`, `react-hook-form` and React are peer dependencies.
-- `examples/demo`: react-admin's e-commerce demo (MIT, vendored at v5.15.7) wired with ra-webmcp, used for manual testing and the public demo. Its Vite config aliases `ra-webmcp` and `@ra-webmcp/core` to their sources, so `pnpm dev` needs no build.
+- `examples/demo`: react-admin's e-commerce demo (MIT, vendored at v5.15.7) wired with ra-webmcp, used for manual testing and the public demo (GitHub Pages, `.github/workflows/pages.yml`; data from a fixed seed; an agent tools panel for visitors without an agent). Its Vite config aliases `ra-webmcp` and `@ra-webmcp/core` to their sources, so `pnpm dev` needs no build.
 - `evals`: webmcp-evals suites against the demo's eval build (`VITE_EVALS=1`: signed in, seeded data, a planted prompt injection). Not part of `pnpm test`. See `evals/README.md`.
 
 Workspace packages resolve each other through a `source` export condition (`customConditions` in `tsconfig.base.json`) and Vitest aliases, so typecheck and tests run without building first.
@@ -66,6 +66,7 @@ Verify against `webmcp-types` before changing anything here. If the types and th
   - `execute(input, { signal })`: returns the result; respect `signal` for cancellation
 - Never pass `exposedTo` (cross-origin exposure) unless the developer's config explicitly asks for it.
 - `modelContext` dispatches `toolchange`, `toolactivated` and `toolcancel` events.
+- The page itself can list and run its tools: `getTools()` returns `Tool` snapshots, and `executeTool(tool, input)` resolves with the result as a JSON string. Chrome 159 and the polyfill both implement them; the demo's agent tools panel uses them.
 - Registering a name that's already registered, or an invalid name, rejects with `InvalidStateError`. Aborting the signal while registration is still pending also rejects the registration promise.
 - Nothing validates input against `inputSchema`: every `execute` must validate its own input (`registerTool` in core does this).
 - An `execute` that throws makes the call fail with a generic `OperationError`; the agent never sees the message. Expected failures are returned as `{ error: { code, message } }` results instead (`ToolError` in core).

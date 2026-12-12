@@ -1,0 +1,54 @@
+name: Demo
+
+# Builds the demo (examples/demo) and deploys it to GitHub Pages. The demo's
+# data provider runs in the browser, so static hosting is enough.
+#
+# One-time setup: Settings → Pages → Source: GitHub Actions. For native WebMCP
+# without a flag, register a WebMCP origin trial token for this site's origin
+# and store it as the repository variable WEBMCP_ORIGIN_TRIAL_TOKEN (Settings →
+# Secrets and variables → Actions → Variables). Without it the demo still
+# works, with WebMCP behind Chrome's flag or the polyfill.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter demo build
+        env:
+          VITE_ORIGIN_TRIAL_TOKEN: ${{ vars.WEBMCP_ORIGIN_TRIAL_TOKEN }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: examples/demo/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

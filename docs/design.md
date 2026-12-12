@@ -265,6 +265,8 @@ The first version takes 4 weeks and ends with a hosted demo: an agent reading, f
 
 Out of scope for the first version: the Refine adapter, deep data-grid tools, bulk actions, cross-origin exposure and anything paid.
 
+The hosted demo is a static build on GitHub Pages (`https://maorfaingold.github.io/ra-webmcp/`), since the data provider runs in the browser. With a WebMCP origin trial token for that origin (the repository variable `WEBMCP_ORIGIN_TRIAL_TOKEN`), Chrome 149 or newer gives it native WebMCP without a flag. The data comes from a fixed seed, so the script, the video and the evals see the same records. Visitors without WebMCP get the polyfill. For visitors without an agent, an agent tools panel in the app bar lists the page's tools as they change and runs them, with the script as one-click calls.
+
 Demo script, run in Chrome with the WebMCP flag, starting on the Orders page:
 
 1. "Show pending orders over $500." The visible order list filters itself. (The first draft added "from returning customers", but orders can't be filtered by their customer's history: the agent filtered the rows in its reply, not on screen.)

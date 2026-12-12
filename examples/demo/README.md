@@ -10,8 +10,23 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173 and sign in with any username and password. All data is
-generated in the browser and resets on every reload.
+Then open http://localhost:5173 and sign in with any username and password (the login page
+suggests demo / demo). All data is generated in the browser from a fixed seed, so every load
+and every visitor gets the same records, and changes are lost on reload.
+
+The robot icon in the top bar opens the agent tools panel. It lists the WebMCP tools on the
+current page (they change as you navigate) and runs them, and it has the demo script as
+one-click tool calls. It uses the page-side WebMCP API (`getTools`, `executeTool`), so it works
+with native WebMCP and with the polyfill, in any browser.
+
+## Hosted demo
+
+`.github/workflows/pages.yml` builds the demo and deploys it to GitHub Pages on every push to
+`main`. To set it up, choose Settings → Pages → Source: GitHub Actions. If the repository
+variable `WEBMCP_ORIGIN_TRIAL_TOKEN` is set to a WebMCP origin trial token for the site's
+origin, the build adds it to `index.html` (`vite.config.ts`), and Chrome 149 or newer gives
+the demo native WebMCP without a flag. Any build reads the token from
+`VITE_ORIGIN_TRIAL_TOKEN`.
 
 ## Origin and license
 
@@ -46,3 +61,13 @@ Changes from upstream:
   `@ts-expect-error` that only applied inside the react-admin monorepo is gone.
 - **Build config.** `vite.config.ts` and `tsconfig.json` are simplified for this workspace.
   Dependencies come from npm (react-admin `~5.15.7`) instead of the monorepo's sources.
+- **Seeded data.** `src/dataProvider/index.ts` seeds the data generator (`DATA_SEED`), so the demo
+  script, the video and the evals all see the same records. `VITE_EVALS=1` builds add an
+  automatic sign-in and a planted prompt injection (`src/evalMode.ts`).
+- **New customer form.** `src/visitors/VisitorCreate.tsx` has no birthday default: upstream sets
+  today's date for its GraphQL provider, and a customer filled from an email signature was
+  saved with it.
+- **Agent tools panel and login note.** `src/agentPanel/` holds the panel, which
+  `src/layout/AppBarToolbar.tsx` renders. `src/layout/Login.tsx` says what the demo is.
+- **Origin trial.** `vite.config.ts` adds the WebMCP origin trial token from
+  `VITE_ORIGIN_TRIAL_TOKEN` to `index.html` when it's set.
